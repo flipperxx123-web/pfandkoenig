@@ -1,0 +1,2781 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pfandkönig – Das Straßen-Browsergame</title>
+<meta name="description" content="Pfandkönig: Sammle Flaschen, durchwühle Tonnen, bau deine Crew auf und arbeite dich von der Parkbank zum Pfandkönig hoch. Kostenloses Browsergame.">
+<meta property="og:title" content="Pfandkönig 👑">
+<meta property="og:description" content="Von der Parkbank an die Spitze – das satirische Sammel-Browsergame.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>👑</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --asphalt:#26261f;
+  --asphalt2:#31312a;
+  --karton:#c9a05c;
+  --karton-hell:#dbb87a;
+  --karton-dunkel:#a97f3f;
+  --kreide:#f2ead6;
+  --pfand:#8db04f;
+  --pfand-dunkel:#6d8c3a;
+  --warn:#e07f2e;
+  --rot:#c0533f;
+  --tinte:#33291a;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:'IBM Plex Sans',sans-serif;
+  background:var(--asphalt);
+  background-image:
+    radial-gradient(circle at 20% 10%, rgba(255,255,255,.03) 0, transparent 40%),
+    radial-gradient(circle at 80% 90%, rgba(0,0,0,.25) 0, transparent 50%),
+    repeating-linear-gradient(45deg, rgba(255,255,255,.012) 0 2px, transparent 2px 6px);
+  color:var(--kreide);
+  min-height:100vh;
+  padding-bottom:90px;
+}
+.wrap{max-width:640px;margin:0 auto;padding:12px 12px 24px}
+
+/* ---------- Header ---------- */
+header{text-align:center;padding:14px 0 6px}
+h1{
+  font-family:'Permanent Marker',cursive;
+  font-size:clamp(34px,9vw,52px);
+  color:var(--karton);
+  letter-spacing:1px;
+  transform:rotate(-2deg);
+  text-shadow:3px 3px 0 rgba(0,0,0,.45);
+  line-height:1;
+}
+h1 .crown{display:inline-block;transform:rotate(8deg)}
+.tagline{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:12px;color:#9a9a8a;margin-top:6px;letter-spacing:.5px;
+}
+.rankline{
+  margin-top:10px;
+  font-family:'Permanent Marker',cursive;
+  font-size:17px;color:var(--pfand);
+  transform:rotate(-1deg);
+}
+.rankline .lvl{color:var(--kreide);font-size:13px;font-family:'IBM Plex Mono',monospace}
+.xpbar{
+  height:8px;background:#191914;border-radius:4px;margin:8px auto 0;max-width:280px;
+  overflow:hidden;border:1px solid #000;
+}
+.xpbar>div{height:100%;background:linear-gradient(90deg,var(--pfand-dunkel),var(--pfand));width:0%;transition:width .4s}
+
+/* ---------- Statleiste ---------- */
+.stats{
+  display:flex;gap:8px;margin:14px 0 10px;
+  position:sticky;top:0;z-index:60;
+  background:var(--asphalt);
+  padding:8px 0;
+  box-shadow:0 8px 14px -8px rgba(0,0,0,.7);
+}
+.stat{
+  flex:1;background:var(--asphalt2);border:1px solid #000;
+  border-radius:6px;padding:8px 6px;text-align:center;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+}
+.stat .val{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:16px}
+.stat .lbl{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#a5a596;margin-top:2px}
+.stat.geld .val{color:var(--pfand)}
+.stat.flaschen .val{color:var(--karton-hell)}
+.stat.promille .val{color:var(--warn)}
+.stat.kampf .val{color:var(--rot)}
+
+/* ---------- Tabs ---------- */
+nav{
+  position:fixed;bottom:0;left:0;right:0;z-index:50;
+  background:#1c1c16;border-top:2px solid #000;
+  display:flex;justify-content:center;
+  padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+}
+nav .inner{display:flex;gap:2px;max-width:640px;width:100%}
+nav button{
+  flex:1;background:none;border:none;color:#a5a596;
+  font-family:'IBM Plex Sans',sans-serif;font-size:11px;font-weight:600;
+  padding:8px 2px;cursor:pointer;border-radius:6px;
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+}
+nav button .ico{font-size:20px;line-height:1}
+nav button.active{background:var(--asphalt2);color:var(--karton-hell)}
+nav button:focus-visible{outline:2px solid var(--pfand);outline-offset:-2px}
+
+/* ---------- Pappschild-Karten (Signatur) ---------- */
+.card{
+  position:relative;
+  background:var(--karton);
+  background-image:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.04) 0 1px, transparent 1px 7px),
+    linear-gradient(160deg, rgba(255,255,255,.14), transparent 45%, rgba(0,0,0,.10));
+  color:var(--tinte);
+  border-radius:4px;
+  padding:16px 14px 14px;
+  margin-bottom:18px;
+  box-shadow:2px 4px 0 rgba(0,0,0,.4);
+  transform:rotate(-.4deg);
+}
+.card:nth-child(even){transform:rotate(.5deg)}
+.card::before,.card::after{
+  content:"";position:absolute;width:70px;height:22px;top:-11px;
+  background:rgba(240,235,210,.55);
+  border-left:1px dashed rgba(0,0,0,.15);border-right:1px dashed rgba(0,0,0,.15);
+  transform:rotate(-4deg);
+}
+.card::before{left:14%}
+.card::after{right:14%;transform:rotate(5deg)}
+.card h2{
+  font-family:'Permanent Marker',cursive;
+  font-size:21px;margin-bottom:4px;color:var(--tinte);
+}
+.card .sub{font-size:13px;color:#4a3a22;margin-bottom:12px;line-height:1.45}
+
+/* ---------- Buttons ---------- */
+.btn{
+  display:block;width:100%;
+  background:var(--tinte);color:var(--kreide);
+  border:none;border-radius:5px;
+  font-family:'IBM Plex Sans',sans-serif;font-weight:700;font-size:15px;
+  padding:12px 10px;margin-top:8px;cursor:pointer;
+  box-shadow:0 3px 0 #000;
+  transition:transform .05s;
+  text-align:left;display:flex;justify-content:space-between;align-items:center;gap:8px;
+}
+.btn small{font-family:'IBM Plex Mono',monospace;font-weight:400;font-size:12px;color:#bdb49a;white-space:nowrap}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #000}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.gruen{background:var(--pfand-dunkel)}
+.btn.gruen small{color:#e5eecd}
+.btn.rot{background:var(--rot)}
+.btn.rot small{color:#f3d9d2}
+.btn:focus-visible{outline:2px solid var(--kreide);outline-offset:2px}
+
+/* ---------- Laufende Aktion ---------- */
+.aktion{
+  background:var(--asphalt2);border:1px dashed var(--karton);
+  border-radius:6px;padding:12px;margin-bottom:16px;color:var(--kreide);
+}
+.aktion .titel{font-family:'Permanent Marker',cursive;color:var(--karton-hell);font-size:16px}
+.aktion .zeit{font-family:'IBM Plex Mono',monospace;font-size:22px;margin-top:4px}
+.aktion .bar{height:10px;background:#191914;border-radius:5px;margin-top:8px;overflow:hidden;border:1px solid #000}
+.aktion .bar>div{height:100%;background:linear-gradient(90deg,var(--warn),var(--karton));width:0%}
+.aktion.knast{border-color:var(--rot)}
+.aktion.knast .titel{color:var(--rot)}
+
+/* ---------- Log ---------- */
+.log{
+  background:#efe8d5;color:#3a3226;
+  font-family:'IBM Plex Mono',monospace;font-size:12px;
+  border-radius:3px;padding:12px;margin-top:4px;
+  box-shadow:2px 3px 0 rgba(0,0,0,.4);
+  max-height:220px;overflow-y:auto;line-height:1.6;
+  transform:rotate(.3deg);
+}
+.log div{border-bottom:1px dotted #c9bda0;padding:3px 0}
+.log .zeit{color:#6f6248;margin-right:6px}
+.log .gut{color:#4d7028;font-weight:600}
+.log .schlecht{color:#a4402e;font-weight:600}
+
+/* ---------- Item-Zeilen ---------- */
+.item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed rgba(0,0,0,.18)}
+.item:last-child{border-bottom:none}
+.item .emoji{font-size:28px;flex-shrink:0}
+.item .info{flex:1;min-width:0}
+.item .name{font-weight:700;font-size:14px}
+.item .desc{font-size:12px;color:#4a3a22;line-height:1.4}
+.item .kauf{
+  background:var(--tinte);color:var(--kreide);border:none;border-radius:5px;
+  font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:12px;
+  padding:8px 10px;cursor:pointer;box-shadow:0 2px 0 #000;white-space:nowrap;
+}
+.item .kauf:active{transform:translateY(1px);box-shadow:0 1px 0 #000}
+.item .kauf:disabled{opacity:.45;cursor:not-allowed}
+.item .besitz{font-family:'Permanent Marker',cursive;color:var(--pfand-dunkel);font-size:13px;white-space:nowrap}
+
+/* ---------- Kampf ---------- */
+.gegner{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed rgba(0,0,0,.18)}
+.gegner:last-child{border-bottom:none}
+.gegner .emoji{font-size:30px}
+.gegner .info{flex:1}
+.gegner .name{font-weight:700;font-size:14px}
+.gegner .werte{font-family:'IBM Plex Mono',monospace;font-size:11px;color:#4a3a22}
+.kampfbericht{
+  margin-top:12px;padding:10px;border-radius:5px;font-size:13px;line-height:1.5;
+  background:rgba(0,0,0,.08);border:1px dashed rgba(0,0,0,.25);display:none;
+}
+.kampfbericht.sieg{background:rgba(141,176,79,.25)}
+.kampfbericht.niederlage{background:rgba(192,83,63,.2)}
+
+/* ---------- Toast ---------- */
+#toast{
+  position:fixed;top:14px;left:50%;transform:translateX(-50%) rotate(-1deg);
+  background:var(--karton);color:var(--tinte);
+  font-family:'Permanent Marker',cursive;font-size:15px;
+  padding:10px 18px;border-radius:4px;box-shadow:3px 4px 0 rgba(0,0,0,.5);
+  z-index:100;opacity:0;pointer-events:none;transition:opacity .25s;
+  max-width:90vw;text-align:center;
+}
+#toast.zeig{opacity:1}
+
+/* ---------- Bestätigungs-Overlay ---------- */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;animation:einfaden .2s ease-out}
+.modal-card{max-width:420px;width:100%;margin-bottom:0;animation:einblenden .25s ease-out}
+
+/* ---------- Übergänge (G-04) ---------- */
+@keyframes einblenden{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+@keyframes einfaden{from{opacity:0}to{opacity:1}}
+@keyframes warnPuls{0%,100%{border-color:var(--warn)}50%{border-color:#f7c896}}
+#aktionBox,#knastBox{animation:einblenden .2s ease-out}
+#sperrCard{
+  border:2px solid var(--warn);
+  animation:einblenden .25s ease-out, warnPuls 1.4s ease-in-out infinite;
+}
+
+/* ---------- Gebiete ---------- */
+.gebiete{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.gebiet{
+  background:rgba(0,0,0,.08);border:1px dashed rgba(0,0,0,.35);border-radius:5px;
+  padding:8px 6px;font-family:'IBM Plex Sans',sans-serif;font-weight:700;font-size:13px;
+  color:var(--tinte);cursor:pointer;display:flex;flex-direction:column;gap:2px;align-items:center;
+}
+.gebiet small{font-family:'IBM Plex Mono',monospace;font-weight:400;font-size:11px;color:#4a3a22}
+.gebiet.aktiv{background:var(--tinte);color:var(--kreide);border-style:solid}
+.gebiet.aktiv small{color:#bdb49a}
+.gebiet.zu{opacity:.65}
+.gebiet:focus-visible{outline:2px solid var(--tinte);outline-offset:2px}
+
+/* ---------- Missionen ---------- */
+.mbar{height:6px;background:rgba(0,0,0,.15);border-radius:3px;margin-top:5px;overflow:hidden}
+.mbar>div{height:100%;background:var(--pfand-dunkel);transition:width .3s}
+
+/* ---------- Hütchenspiel ---------- */
+.einsaetze{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.chip{
+  background:rgba(0,0,0,.08);border:1px solid rgba(0,0,0,.35);border-radius:20px;
+  padding:6px 12px;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;
+  color:var(--tinte);cursor:pointer;
+}
+.chip.aktiv{background:var(--tinte);color:var(--kreide)}
+.becher{display:flex;gap:14px;justify-content:center;padding:4px 0}
+.becher-btn{font-size:46px;background:none;border:none;cursor:pointer;transition:transform .1s;line-height:1}
+.becher-btn:active{transform:translateY(5px)}
+.becher-btn:disabled{opacity:.4;cursor:not-allowed}
+.becher-btn:focus-visible{outline:2px solid var(--tinte);outline-offset:2px;border-radius:6px}
+
+/* ---------- Weitwurf ---------- */
+.wurfbahn{position:relative;height:26px;background:rgba(0,0,0,.15);border-radius:13px;margin-bottom:4px;overflow:hidden}
+.wurfziel{position:absolute;left:44%;width:12%;height:100%;background:rgba(141,176,79,.55);border-left:2px solid var(--pfand-dunkel);border-right:2px solid var(--pfand-dunkel)}
+.wurfmarker{position:absolute;top:0;width:4px;height:100%;background:var(--tinte);left:0}
+
+/* ---------- Kronkorken ---------- */
+.korkengrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;text-align:center}
+.korken{font-size:30px;background:rgba(0,0,0,.08);border-radius:8px;padding:8px 0;border:1px dashed rgba(0,0,0,.25)}
+.korken.fehlt{filter:grayscale(1);opacity:.35}
+
+.hinweis{font-size:12px;color:#a5a596;text-align:center;margin-top:8px;font-family:'IBM Plex Mono',monospace}
+.tab{display:none}
+.tab.active{display:block}
+
+@media (prefers-reduced-motion: reduce){
+  *{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+<div id="toast"></div>
+<div id="modal" class="modal" style="display:none">
+  <div class="card modal-card">
+    <h2 id="modalTitel"></h2>
+    <div class="sub" id="modalText"></div>
+    <button class="btn gruen" id="modalJa"><span></span></button>
+    <button class="btn" id="modalNein"><span>Lieber nicht...</span></button>
+  </div>
+</div>
+<div class="wrap">
+  <header>
+    <h1><span class="crown">👑</span> Pfandkönig</h1>
+    <div class="tagline">// Von der Parkbank an die Spitze //</div>
+    <div class="rankline"><span id="rangName">Frischling</span> <span class="lvl">(Level <span id="lvl">1</span>)</span></div>
+    <div class="xpbar"><div id="xpFill"></div></div>
+    <div class="tagline" id="stadtInfo" style="margin-top:8px"></div>
+  </header>
+
+  <div class="stats">
+    <div class="stat geld"><div class="val" id="stGeld">0,00 €</div><div class="lbl">Kohle</div></div>
+    <div class="stat flaschen"><div class="val" id="stFlaschen">0</div><div class="lbl">Flaschen</div></div>
+    <div class="stat promille"><div class="val" id="stPromille">0,0 ‰</div><div class="lbl">Pegel</div></div>
+    <div class="stat kampf"><div class="val" id="stKampf">1/1</div><div class="lbl">Atk/Def</div></div>
+  </div>
+
+  <div id="aktionBox" class="aktion" style="display:none">
+    <div class="titel" id="aktTitel"></div>
+    <div class="zeit" id="aktZeit"></div>
+    <div class="bar"><div id="aktBar"></div></div>
+  </div>
+
+  <div id="knastBox" class="aktion knast" style="display:none">
+    <div class="titel">🚔 Du sitzt im Knast!</div>
+    <div class="zeit" id="knastZeit"></div>
+  </div>
+
+  <!-- ========== TAB: STRASSE ========== -->
+  <section class="tab active" id="tab-strasse">
+    <div class="card" id="sperrCard" style="display:none">
+      <h2>🚨 Sperrmüll entdeckt!</h2>
+      <div class="sub">Jemand hat Kisten voller Leergut rausgestellt – aber die anderen Sammler sind schon unterwegs. Noch <b><span id="sperrZeit"></span> Sek.</b>!</div>
+      <button class="btn gruen" onclick="sperrmuell()"><span>Hin da und einsacken!</span><small>Bonus-Beute</small></button>
+    </div>
+
+    <div class="card">
+      <h2>📖 Straßengeschichte</h2>
+      <div class="sub" id="storyText"></div>
+      <div class="mbar" id="storyBarWrap" style="display:none;margin-bottom:8px"><div id="storyBar"></div></div>
+      <button class="btn" id="btnStory" onclick="storyWeiter()" style="display:none"><span id="btnStoryLabel">Zuhören</span><small>📖</small></button>
+    </div>
+
+    <div class="card">
+      <h2>📋 Achmeds Aufträge</h2>
+      <div class="sub">Der Kioskbesitzer hat immer was zu tun. Erledigte Aufträge bringen Extra-Kohle und XP – danach gibt's direkt den nächsten.</div>
+      <div id="missionListe"></div>
+    </div>
+
+    <div class="card">
+      <h2>🎁 Tagesration</h2>
+      <div class="sub" id="dailyText"></div>
+      <button class="btn gruen" id="btnDaily" onclick="tagesbonus()"><span>Ration abholen</span><small id="dailyStreak"></small></button>
+    </div>
+
+    <div class="card">
+      <h2>🏆 Wochenwette</h2>
+      <div class="sub" id="wochenText"></div>
+      <div id="wochenZiele"></div>
+    </div>
+
+    <div class="card">
+      <h2>🍾 Flaschen sammeln</h2>
+      <div class="sub">Ab durch die Parks und Hinterhöfe. Je länger du unterwegs bist, desto mehr Pfand landet im Beutel<span id="wagenHint"></span>. Wähle dein Revier:</div>
+      <div class="gebiete" id="gebietListe"></div>
+      <button class="btn" data-sammeln="30"><span>Kurze Runde ums Eck</span><small>30 Sek.</small></button>
+      <button class="btn" data-sammeln="120"><span>Tour durch den Park</span><small>2 Min.</small></button>
+      <button class="btn" data-sammeln="600"><span>Großraubzug am Bahnhof</span><small>10 Min.</small></button>
+    </div>
+
+    <div class="card">
+      <h2>🎪 Festival-Wochenende</h2>
+      <div class="sub" id="festText"></div>
+      <button class="btn gruen" id="btnFestival" onclick="festivalStarten()"><span>24-Stunden-Suche starten</span><small>24 Std.</small></button>
+    </div>
+
+    <div class="card">
+      <h2>🗑️ Mülleimer durchwühlen</h2>
+      <div class="sub">Schneller Griff in die Tonne. Man weiß nie, was drin ist – Pfand, Kleingeld oder ein halber Döner.<span id="comboInfo"></span></div>
+      <button class="btn gruen" id="btnMuell"><span>Reingreifen!</span><small id="muellCd">bereit</small></button>
+    </div>
+
+    <div class="card">
+      <h2>🎯 Flaschen-Weitwurf</h2>
+      <div class="sub">Wirf eine Flasche in den Altglascontainer gegenüber. Stoppe den Pfeil in der grünen Zone für den Volltreffer (1,50 €)! Kostet 1 Flasche pro Wurf.</div>
+      <div class="wurfbahn"><div class="wurfziel"></div><div class="wurfmarker" id="wurfMarker"></div></div>
+      <button class="btn" id="btnWurf" onclick="werfen()"><span>Jetzt werfen!</span><small id="wurfCd">bereit</small></button>
+    </div>
+
+    <div class="card">
+      <h2>🎩 Betteln</h2>
+      <div class="sub">Hut auf den Boden, treuer Blick aufsetzen. In der Fußgängerzone sitzt das Kleingeld locker.</div>
+      <button class="btn" data-betteln="60"><span>Kurz die Hand aufhalten</span><small>1 Min.</small></button>
+      <button class="btn" data-betteln="300"><span>Schicht in der Fußgängerzone</span><small>5 Min.</small></button>
+    </div>
+
+    <div class="card">
+      <h2>🛍️ Fünf-Finger-Rabatt</h2>
+      <div class="sub">Schneller Griff ins Supermarktregal. Fette Beute – aber der Hausdetektiv schläft nie: <b>25 % Knast-Risiko</b> (mehr, wenn du angetrunken oder polizeibekannt bist).<span id="fahndungInfo"></span></div>
+      <button class="btn rot" id="btnKlau" onclick="klauen()"><span>Klauen gehen</span><small id="klauCd">bereit</small></button>
+      <button class="btn" id="btnSchmier" onclick="schmiergeld()"><span>🤫 Schmiergeld zahlen (−2 ★)</span><small>5,00 €</small></button>
+    </div>
+
+    <div class="card">
+      <h2>♻️ Pfand abgeben</h2>
+      <div class="sub">Aktueller Kurs: <b id="pfandKurs">0,25 €</b> pro Flasche (schwankt alle 10 Minuten, wird bei Abgabe festgeschrieben). Kiosk-Achmed zählt fix, nimmt aber <b>höchstens 20 Stück</b>. Der Supermarkt nimmt alles – aber Marktleiter <b>Nille</b> ist so streng, dass er jede einzelne Flasche prüft...</div>
+      <button class="btn gruen" id="btnKiosk" onclick="pfandAbgeben('kiosk')"><span>Beim Kiosk abgeben (max. 20)</span><small>5 Min. · <span id="kioskWert">0,00 €</span></small></button>
+      <button class="btn gruen" id="btnMarkt" onclick="pfandAbgeben('markt')"><span>Beim Supermarkt abgeben (alle)</span><small><span id="marktMinuten">30</span> Min. · <span id="marktWert">0,00 €</span></small></button>
+    </div>
+
+    <div class="card">
+      <h2>📜 Ereignis-Log</h2>
+      <div class="log" id="log"></div>
+    </div>
+  </section>
+
+  <!-- ========== TAB: KIOSK ========== -->
+  <section class="tab" id="tab-kiosk">
+    <div class="card">
+      <h2>🏪 Kiosk bei Achmed</h2>
+      <div class="sub">Hier gibt's alles, was das Straßenleben leichter macht. Achmed lässt nicht mit sich handeln.</div>
+      <div id="shopListe"></div>
+    </div>
+    <div class="card">
+      <h2>🐕 Deine Hundestaffel</h2>
+      <div class="sub" id="hundText">Du hast noch keinen Hund. Ein treuer Vierbeiner bewacht dich im Schlaf und macht im Kampf ordentlich Rabatz.</div>
+      <div id="hundAktionen"></div>
+      <div id="staffelListe"></div>
+    </div>
+    <div class="card">
+      <h2>👥 Deine Crew</h2>
+      <div class="sub">Heuere Kumpels an, die für dich sammeln – rund um die Uhr, auch wenn du weg bist. <span id="crewRate"></span></div>
+      <div id="crewListe"></div>
+    </div>
+    <div class="card">
+      <h2>🔧 Wagen-Tuning</h2>
+      <div class="sub" id="tuningText"></div>
+      <button class="btn" id="btnTuning" onclick="wagenTunen()"><span>Aufrüsten</span><small id="tuningPreis"></small></button>
+    </div>
+    <div class="card">
+      <h2>🪙 Trödel verkaufen</h2>
+      <div class="sub">Fundstücke aus Tonnen und Sammeltouren. Achmed nimmt alles – "für gute Kunden".</div>
+      <div id="troedelListe"></div>
+      <button class="btn gruen" id="btnTroedel" onclick="troedelVerkaufen()"><span>Alles verkaufen</span><small id="troedelWert"></small></button>
+    </div>
+    <div class="card">
+      <h2>🏦 Sparkasse "Zur letzten Hoffnung"</h2>
+      <div class="sub">Geld auf dem Sparbuch ist sicher vor Kampf-Niederlagen und Knast-Strafen – und bringt <b>0,5 % Zinsen alle 10 Minuten</b> (Zinsen laufen max. 2 Stunden am Stück auf). Kontostand: <b id="bankStand"></b></div>
+      <button class="btn" onclick="bankEinzahlen(false)"><span>Hälfte einzahlen</span><small>50 %</small></button>
+      <button class="btn" onclick="bankEinzahlen(true)"><span>Alles einzahlen</span><small>100 %</small></button>
+      <button class="btn gruen" onclick="bankAbheben()"><span>Alles abheben</span><small id="bankAbhebenWert"></small></button>
+    </div>
+    <div class="card">
+      <h2>🏁 Hunderennen am Kanal</h2>
+      <div class="sub">Vier Straßenköter, eine Wurst am Ziel. Setz auf den richtigen – die Quoten wechseln alle 10 Minuten! Mit einem eigenen Rennhund läufst du selbst mit.</div>
+      <div class="einsaetze" id="hundEinsatzListe"></div>
+      <div id="hundeRennenUI"></div>
+      <div class="kampfbericht" id="hundeRennenBericht"></div>
+    </div>
+    <div class="card">
+      <h2>🕶️ Schwarzmarkt</h2>
+      <div class="sub" id="smText"></div>
+      <div id="smInhalt"></div>
+    </div>
+    <div class="card">
+      <h2>🥤 Hütchenspiel bei Slick-Rick</h2>
+      <div class="sub">Drei Becher, eine Kugel. Triffst du, zahlt Rick das <b>2,7-fache</b> deines Einsatzes. Aber Vorsicht: Ab 2 ‰ Pegel trickst er dich aus...</div>
+      <div class="einsaetze" id="einsatzListe"></div>
+      <div class="becher" id="becherListe"></div>
+      <div class="kampfbericht" id="rickBericht"></div>
+    </div>
+  </section>
+
+  <!-- ========== TAB: BILDUNG ========== -->
+  <section class="tab" id="tab-bildung">
+    <div class="card">
+      <h2>📚 Volkshochschule</h2>
+      <div class="sub">Auch auf der Straße gilt: Wissen ist Macht. Kurse kosten Zeit und Kohle, zahlen sich aber aus.</div>
+      <div id="bildungListe"></div>
+    </div>
+  </section>
+
+  <!-- ========== TAB: KAMPF ========== -->
+  <section class="tab" id="tab-kampf">
+    <div class="card">
+      <h2>👊 Revierkampf</h2>
+      <div class="sub">Der Bahnhofsvorplatz ist hart umkämpft. Wer gewinnt, kassiert Beute und Respekt. Wer verliert, geht mit leeren Taschen heim.</div>
+      <div id="gegnerListe"></div>
+      <div class="kampfbericht" id="kampfBericht"></div>
+      <div class="hinweis" id="kampfCd"></div>
+    </div>
+    <div class="card">
+      <h2>😤 Konny Konkurrenz</h2>
+      <div class="sub" id="konnyText"></div>
+      <div class="mbar" style="margin-bottom:10px"><div id="respektBar"></div></div>
+      <div id="rennenUI"></div>
+    </div>
+  </section>
+
+  <!-- ========== TAB: ICH ========== -->
+  <section class="tab" id="tab-ich">
+    <div class="card">
+      <h2>🏅 Erfolge</h2>
+      <div class="sub">Ruhm und Ehre der Straße. Jeder Erfolg bringt einmalig eine Belohnung – <span id="erfolgZaehler"></span> geschafft.</div>
+      <div id="erfolgListe"></div>
+    </div>
+    <div class="card">
+      <h2>📖 Tagebuch</h2>
+      <div class="sub" id="tagebuch"></div>
+    </div>
+    <div class="card">
+      <h2>📅 Straßenkalender</h2>
+      <div class="sub" id="kalender"></div>
+    </div>
+    <div class="card">
+      <h2>👑 Dein Titel</h2>
+      <div class="sub">Schmücke dich mit deinen Erfolgen – jeder Titel gibt einen Bonus. Nur einer gleichzeitig!</div>
+      <div id="titelListe"></div>
+    </div>
+    <div class="card">
+      <h2>🍾 Kronkorken-Album</h2>
+      <div class="sub">Seltene Korken tauchen beim Sammeln und Wühlen auf. <span id="korkenZaehler"></span> gefunden – volles Album = fetter Erfolg!</div>
+      <div class="korkengrid" id="korkenGrid"></div>
+      <div class="sub" style="margin-top:12px"><b>Saison-Korken</b> (nur in Ereigniswochen findbar): <span id="saisonKorkenZaehler"></span></div>
+      <div class="korkengrid" id="saisonKorkenGrid"></div>
+    </div>
+    <div class="card">
+      <h2>🚚 Umzug (Prestige)</h2>
+      <div class="sub" id="umzugText"></div>
+      <button class="btn rot" id="btnUmzug" onclick="umzug()"><span>In die nächste Stadt ziehen</span><small>ab Level 12</small></button>
+    </div>
+    <div class="card">
+      <h2>🪪 Straßen-Akte</h2>
+      <div class="sub" id="akte"></div>
+      <button class="btn rot" id="btnReset"><span>Neues Leben anfangen</span><small>Reset</small></button>
+    </div>
+  </section>
+</div>
+
+<nav>
+  <div class="inner">
+    <button class="active" data-tab="strasse"><span class="ico">🛣️</span>Straße</button>
+    <button data-tab="kiosk"><span class="ico">🏪</span>Kiosk</button>
+    <button data-tab="bildung"><span class="ico">📚</span>Bildung</button>
+    <button data-tab="kampf"><span class="ico">👊</span>Kampf</button>
+    <button data-tab="ich"><span class="ico">🪪</span>Ich</button>
+  </div>
+</nav>
+
+<script>
+/* ================= STATE ================= */
+const RAENGE = [
+  [0,"Frischling"],[2,"Flaschensammler"],[4,"Parkbank-Profi"],[6,"Tonnentaucher"],
+  [9,"Kiosk-Stammkunde"],[12,"Bahnhofs-Legende"],[16,"Platzhirsch"],[20,"Pfandkönig 👑"]
+];
+const NEU = () => ({
+  geld: 0, flaschen: 0, xp: 0, promille: 0,
+  atk: 1, def: 1,
+  wagen: false, schlafsack: false, mantel: false,
+  hund: null, hundAtk: 0,
+  bier: 0, // Flaschenmut-Stapel
+  bildung: {pfand:0, kampf:0, rhetorik:0},
+  aktion: null, // {typ, label, start, ende, daten}
+  muellBereit: 0, kampfBereit: 0,
+  gebiet: 'park', gebiete: ['park'],
+  missionen: [], erfolge: [],
+  kumpels: [], kumpelRest: 0,
+  knastBis: 0, klauBereit: 0, bossBereit: 0,
+  daily: {last:'', streak:0},
+  zuletzt: 0,
+  stadt: 0, bank: 0, zinsSlot: 0,
+  troedel: {}, korken: [],
+  titel: null, tonnenCombo: 0,
+  wagenStufe: 0, wurfBereit: 0,
+  story: {kapitel:1, schritt:0, phase:'neu', basis:0, entscheidungen:[]},
+  konny: {respekt:0, rennenBereit:0, letzteNachricht:0, letztesRennen:0},
+  markt: {deal:-1, unikate:[], getroffen:[]},
+  feuerwerk: false, hugoLetzte: 0,
+  saisonKorken: [], saisonenGespielt: [],
+  woche: {nr:0, basis:{}, ziele:[], kiste:false},
+  fahndung: 0, fahndungTick: 0, razziaBereit: 0,
+  hunde: [], hundRollen: {wache:null, spuernase:null, rennhund:null},
+  hundeRennenBereit: 0,
+  statistik: {flaschenGesamt:0, kaempfeGewonnen:0, kaempfeVerloren:0, erbettelt:0, muellGesamt:0, pfandEingeloest:0, huetchenSiege:0, klauErfolge:0, knastBesuche:0, bossSiege:0, sperrmuellFunde:0, wurfPerfekt:0, festivals:0, rennenSiege:0, smDeals:0, wochenKisten:0, razzien:0, hundeWetten:0},
+  logs: []
+});
+let S = NEU();
+let speicherOK = true;
+let hatteSave = false;
+
+/* ================= SPEICHERN / LADEN ================= */
+async function speichern(){
+  S.zuletzt = jetzt();
+  const daten = JSON.stringify(S);
+  try{ localStorage.setItem('pfandkoenig-save', daten); speicherOK = true; return; }
+  catch(e){ /* z.B. Artifact-Umgebung ohne localStorage */ }
+  try{ if(window.storage) await window.storage.set('pfandkoenig-save', daten); }
+  catch(e){ speicherOK = false; }
+}
+async function laden(){
+  try{
+    let roh = null;
+    try{ roh = localStorage.getItem('pfandkoenig-save'); }catch(e){}
+    if(!roh && window.storage){
+      try{
+        const r = await window.storage.get('pfandkoenig-save');
+        if(r && r.value) roh = r.value;
+      }catch(e){}
+    }
+    if(roh){
+      const p = JSON.parse(roh);
+      hatteSave = true;
+      S = Object.assign(NEU(), p);
+      S.statistik = Object.assign(NEU().statistik, p.statistik || {});
+      S.bildung = Object.assign(NEU().bildung, p.bildung || {});
+      S.daily = Object.assign(NEU().daily, p.daily || {});
+      S.story = Object.assign(NEU().story, p.story || {});
+      S.konny = Object.assign(NEU().konny, p.konny || {});
+      S.markt = Object.assign(NEU().markt, p.markt || {});
+      S.woche = Object.assign(NEU().woche, p.woche || {});
+      S.hundRollen = Object.assign(NEU().hundRollen, p.hundRollen || {});
+      if(!Array.isArray(S.gebiete) || !S.gebiete.length) S.gebiete = ['park'];
+      if(S.hund && !S.hunde.includes('kalle')) S.hunde.push('kalle'); // Migration
+    }
+  }catch(e){ /* kein Speicherstand – neues Spiel */ }
+}
+
+/* ================= HELFER ================= */
+const $ = id => document.getElementById(id);
+const euro = c => (c/100).toFixed(2).replace('.',',')+' €';
+const zufall = (a,b) => Math.floor(Math.random()*(b-a+1))+a;
+const jetzt = () => Date.now();
+
+function level(){ return Math.max(1, Math.floor(Math.sqrt(S.xp/40))+1); }
+function rang(){
+  let r = RAENGE[0][1];
+  for(const [lvl,name] of RAENGE){ if(level()>=lvl) r = name; }
+  return r;
+}
+function pfandWert(){ return 25 + S.bildung.pfand*10 + saisonEff().pfandPlus; } // Cent pro Flasche (Basis)
+const SLOT = () => Math.floor(jetzt()/600000); // 10-Minuten-Slots
+function slotHash(s){ return Math.abs(Math.sin(s*12.9898)*43758.5453)%1; }
+function boersenFaktor(s){ return 0.7 + slotHash(s===undefined ? SLOT() : s)*0.8; }
+function pfandKurs(){ return Math.max(10, Math.round(pfandWert()*boersenFaktor()*wochenEff().pfandFaktor)); }
+function istNacht(){ return SLOT()%2===1; }
+function prestigeFaktor(){ return 1 + S.stadt*0.10; }
+function titelFrei(t){ return S.erfolge.includes(t.id) || ((S.story && S.story.entscheidungen) || []).includes(t.id) || (t.frei && t.frei()); }
+function titelEff(){ const t = TITEL.find(x=>x.id===S.titel); return (t && titelFrei(t)) ? t.eff : {}; }
+function storyEff(){
+  const e = (S.story && S.story.entscheidungen) || [];
+  const hat = id => e.includes(id);
+  return {
+    sammeln: (hat('name_fuchs')?0.02:0) + (hat('schorsch_platz')?0.05:0),
+    betteln: hat('name_magnet')?0.02:0,
+    rabatt: hat('schulden_bezahlt')?0.10:0,
+    klauRisiko: hat('eintreiber')?0.05:0,
+    marktMin: hat('nille_gemeldet')?20:30,
+    pfandMarkt: hat('nille_gedeckt')?0.10:0,
+    bossBeute: hat('pate_gnade')?0.5:0,
+    kampf: hat('pate_sturz')?1:0,
+    rick: hat('rick_becher')?0.075:0
+  };
+}
+function gesamtAtk(){ return S.atk + S.bildung.kampf*2 + S.hundAtk + (S.bier>0?2:0) + (titelEff().atk||0) + storyEff().kampf; }
+function gesamtDef(){ return S.def + (S.hund?3:0) + (S.mantel?2:0) + (titelEff().def||0) + storyEff().kampf + hundEff().def; }
+
+function toast(txt){
+  const t = $('toast'); t.textContent = txt; t.classList.add('zeig');
+  clearTimeout(t._tm); t._tm = setTimeout(()=>t.classList.remove('zeig'), 2600);
+}
+let modalModus = 'frage';
+function bestaetigen(titel, textHtml, jaLabel, cb){
+  modalModus = 'frage';
+  $('modalTitel').textContent = titel;
+  $('modalText').innerHTML = textHtml;
+  $('modalJa').querySelector('span').textContent = jaLabel;
+  $('modalNein').style.display = '';
+  $('modalNein').querySelector('span').textContent = 'Lieber nicht...';
+  $('modal').style.display = 'flex';
+  $('modalJa').onclick = ()=>{ $('modal').style.display = 'none'; cb(); };
+  $('modalNein').onclick = ()=>{ $('modal').style.display = 'none'; };
+}
+function log(txt, art){
+  const z = new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+  S.logs.unshift({z, txt, art});
+  if(S.logs.length>40) S.logs.pop();
+}
+function xpGeben(n){
+  const vorher = level();
+  S.xp += n;
+  if(level()>vorher){
+    S.atk++; S.def++;
+    log(`LEVEL UP! Du bist jetzt Level ${level()} – ${rang()}!`, 'gut');
+    toast(`⬆️ Level ${level()}: ${rang()}!`);
+  }
+}
+function zuBesoffen(){
+  if(S.promille >= 3 && Math.random() < 0.35){
+    log('Du bist zu voll... du legst dich erstmal in ein Gebüsch. Nichts passiert.', 'schlecht');
+    toast('😵 Zu viel Pegel! Aktion verpennt.');
+    return true;
+  }
+  return false;
+}
+
+function imKnast(){ return jetzt() < S.knastBis; }
+
+/* ================= AKTIONEN (mit Timer) ================= */
+function aktionStarten(typ, label, sekunden, daten){
+  if(imKnast()){ toast('Du sitzt im Knast!'); return false; }
+  if(rennen){ toast('Erst das Rennen gegen Konny beenden!'); return false; }
+  if(S.aktion){ toast('Du bist schon unterwegs!'); return false; }
+  if(zuBesoffen()){ render(); speichern(); return false; }
+  S.aktion = {typ, label, start: jetzt(), ende: jetzt()+sekunden*1000, daten};
+  log(`Gestartet: ${label}`);
+  render(); speichern();
+  return true;
+}
+
+function aktionAbschliessen(a){
+  if(a.typ === 'sammeln'){
+    const min = a.daten.sek/60;
+    let n = Math.round((8 + min*14) * (0.8+Math.random()*0.5));
+    if(S.wagen) n = Math.round(n*(1.6 + S.wagenStufe*0.2));
+    const g = GEBIETE.find(x=>x.id===S.gebiet) || GEBIETE[0];
+    n = Math.round(n*(g.mult + konnyEff().gebiet));
+    if(istNacht()) n = Math.round(n*wochenEff().nachtX);
+    n = Math.round(n * (1 + (titelEff().sammeln||0) + storyEff().sammeln + saisonEff().sammeln + wochenEff().sammeln) * prestigeFaktor());
+    let extra = '';
+    if(Math.random() < 0.3){
+      const ev = EREIGNISSE[zufall(0, EREIGNISSE.length-1)];
+      if(ev.mult) n = Math.max(1, Math.round(n*ev.mult));
+      if(ev.plus) n += ev.plus;
+      extra = `<br>${ev.txt}`;
+    }
+    S.flaschen += n; S.statistik.flaschenGesamt += n;
+    missionFortschritt('sammeln', n);
+    if(Math.random()<0.10) troedelFund();
+    if(Math.random()<0.08) korkenFund();
+    saisonKorkenChance();
+    xpGeben(Math.round(5+min*8));
+    log(`Sammelrunde in ${g.name} beendet: <b>${n} Flaschen</b> im Beutel!${extra}`, 'gut');
+    toast(`🍾 +${n} Flaschen!`);
+  }
+  if(a.typ === 'betteln'){
+    const min = a.daten.sek/60;
+    let cent = Math.round((40 + min*70) * (0.7+Math.random()*0.7) * (1 + S.bildung.rhetorik*0.35));
+    cent = Math.round(cent * (1 + (titelEff().betteln||0) + storyEff().betteln + saisonEff().betteln + wochenEff().betteln) * prestigeFaktor() * (istNacht()?0.6:1));
+    if(Math.random() < unikatEff().geige){ cent *= 2; extra += ' 🎻 Deine Straßengeige hat die Menge verzaubert – doppelte Einnahme!'; }
+    let extra = '';
+    if(Math.random()<0.12){ cent += 500; extra = ' Ein Tourist hat dir einen Fünfer zugesteckt! 🤑'; }
+    S.geld += cent; S.statistik.erbettelt += cent;
+    missionFortschritt('betteln', cent);
+    xpGeben(Math.round(4+min*6));
+    log(`Betteln beendet: <b>${euro(cent)}</b> im Hut.${extra}`, 'gut');
+    toast(`💰 +${euro(cent)}`);
+  }
+  if(a.typ === 'festival'){
+    let n = Math.round(zufall(2000, 3200)
+      * (S.wagen ? 1.3 + S.wagenStufe*0.1 : 1)
+      * (1 + (titelEff().sammeln||0))
+      * prestigeFaktor());
+    const geld = Math.round(zufall(1500, 3000) * prestigeFaktor());
+    S.flaschen += n; S.statistik.flaschenGesamt += n;
+    S.geld += geld;
+    S.statistik.festivals++;
+    missionFortschritt('sammeln', n);
+    troedelFund(); troedelFund(); troedelFund();
+    korkenFund(); korkenFund();
+    xpGeben(300);
+    log(`🎪 FESTIVAL VORBEI! Das Gelände war eine Goldgrube: <b>${n} Flaschen</b>, <b>${euro(geld)}</b> an verlorenem Kleingeld, dazu Trödel und Kronkorken. Was für ein Wochenende!`, 'gut');
+    toast(`🎪 +${n} Flaschen, +${euro(geld)}!`);
+  }
+  if(a.typ === 'pfand'){
+    const d = a.daten;
+    S.geld += d.betrag;
+    S.statistik.pfandEingeloest += d.anzahl;
+    missionFortschritt('pfand', d.anzahl);
+    xpGeben(d.ort==='kiosk' ? 3 : 10);
+    if(d.ort==='kiosk'){
+      log(`♻️ Kiosk-Abgabe fertig: ${d.anzahl} Flaschen → <b>${euro(d.betrag)}</b>. Achmed zählt fix – nimmt aber halt nur 20.`, 'gut');
+    } else {
+      log(`♻️ Supermarkt-Abgabe fertig: ${d.anzahl} Flaschen → <b>${euro(d.betrag)}</b>. Marktleiter Nille hat jede einzelne gegen das Licht gehalten. Streber.`, 'gut');
+    }
+    toast(`♻️ +${euro(d.betrag)}`);
+  }
+  if(a.typ === 'kurs'){
+    const k = a.daten.kurs;
+    S.bildung[k.feld]++;
+    xpGeben(15);
+    log(`Kurs abgeschlossen: <b>${k.name}</b>! ${k.effektText}`, 'gut');
+    toast(`🎓 ${k.name} bestanden!`);
+  }
+  if(a.typ === 'training'){
+    S.hundAtk++;
+    xpGeben(8);
+    log(`${S.hund} kommt vom Training zurück – Biss sitzt! (Hund-Angriff +1)`, 'gut');
+    toast(`🐕 ${S.hund} ist stärker geworden!`);
+  }
+}
+
+/* ================= MÜLLEIMER ================= */
+function muell(){
+  if(imKnast()){ toast('Du sitzt im Knast!'); return; }
+  if(jetzt() < S.muellBereit) return;
+  if(S.aktion){ toast('Du bist gerade unterwegs!'); return; }
+  if(zuBesoffen()){ S.muellBereit = jetzt()+15000; render(); speichern(); return; }
+  S.muellBereit = jetzt() + (S.markt.unikate.includes('kralle') ? 10000 : saisonEff().muellCd);
+  S.statistik.muellGesamt++;
+  missionFortschritt('muell', 1);
+  let treffer = true;
+  const w = Math.random();
+  if(w < 0.40){
+    const n = zufall(1,3) + hundEff().spuernase; S.flaschen += n; S.statistik.flaschenGesamt += n;
+    log(`Tonne durchwühlt: <b>${n} Pfandflasche${n>1?'n':''}</b> gefunden!`, 'gut'); toast(`🍾 +${n}`);
+  } else if(w < 0.65){
+    const c = zufall(5,60); S.geld += c;
+    log(`In der Tonne lag Kleingeld: <b>${euro(c)}</b>!`, 'gut'); toast(`🪙 +${euro(c)}`);
+  } else if(w < 0.80){
+    treffer = false;
+    log('Nur Bananenschalen und eine alte Zeitung. Nichts zu holen.');
+  } else if(w < 1 - 0.08*unikatEff().jackpot*wochenEff().jackpot){
+    log('Ein halber Döner! Noch warm. Du fühlst dich gestärkt. (+3 XP)', 'gut');
+    xpGeben(3); toast('🥙 Lecker!');
+  } else {
+    const c = zufall(150,300); S.geld += c;
+    log(`JACKPOT! Jemand hat eine Geldbörse weggeworfen: <b>${euro(c)}</b>!`, 'gut'); toast(`💸 ${euro(c)}!`);
+  }
+  if(treffer){
+    S.tonnenCombo++;
+    if(S.tonnenCombo % 5 === 0){
+      S.flaschen += 2; S.statistik.flaschenGesamt += 2; S.geld += 50;
+      log(`🔥 ${S.tonnenCombo}er-Combo an der Tonne! Bonus: +2 Flaschen, +${euro(50)}`, 'gut');
+      toast(`🔥 Combo ×${S.tonnenCombo}!`);
+    }
+  } else {
+    S.tonnenCombo = 0;
+  }
+  if(Math.random()<0.12) troedelFund();
+  if(Math.random()<0.08) korkenFund();
+  saisonKorkenChance();
+  xpGeben(1);
+  render(); speichern();
+}
+
+/* ================= PFANDAUTOMAT ================= */
+function pfandAbgeben(ort){
+  if(S.flaschen<=0){ toast('Beutel ist leer!'); return; }
+  const anzahl = ort==='kiosk' ? Math.min(20, S.flaschen) : S.flaschen;
+  let betrag = anzahl * pfandKurs();
+  if(ort==='markt') betrag = Math.round(betrag * (1 + storyEff().pfandMarkt));
+  const label = ort==='kiosk'
+    ? `Pfandabgabe am Kiosk (${anzahl} Stück)`
+    : `Pfandabgabe im Supermarkt (${anzahl} Stück) – Nille prüft...`;
+  const ok = aktionStarten('pfand', label, ort==='kiosk' ? 300 : storyEff().marktMin*60, {anzahl, betrag, ort});
+  if(ok){
+    S.flaschen -= anzahl;
+    render(); speichern();
+  }
+}
+
+/* ================= KIOSK ================= */
+const SHOP = [
+  {id:'bier', emoji:'🍺', name:'Dosenbier', preis:79, immer:true,
+   desc:'+0,4 ‰ Pegel und Flaschenmut (+2 Angriff im nächsten Kampf). Die Dose gibt\'s obendrauf als Pfand.',
+   kauf(){ S.promille=Math.min(5, S.promille + (S.markt.unikate.includes('kuehlbox') ? 0.2 : 0.4)); S.bier++; S.flaschen++; log('Dosenbier gezischt. Prost! 🍺 (+1 Pfanddose)'); }},
+  {id:'wagen', emoji:'🛒', name:'Einkaufswagen', preis:2500, hat:()=>S.wagen,
+   desc:'+60 % Flaschenausbeute beim Sammeln. Das Arbeitsgerät des Profis.',
+   kauf(){ S.wagen=true; log('Einkaufswagen "besorgt". Jetzt rollt der Rubel!', 'gut'); }},
+  {id:'mantel', emoji:'🧥', name:'Alter Armeemantel', preis:1200, hat:()=>S.mantel,
+   desc:'+2 Verteidigung. Hält warm und sieht verwegen aus.',
+   kauf(){ S.mantel=true; log('Armeemantel angezogen. Du fühlst dich unbesiegbar.', 'gut'); }},
+  {id:'schlafsack', emoji:'🛏️', name:'Schlafsack Deluxe', preis:800, hat:()=>S.schlafsack,
+   desc:'Du erholst dich besser: Pegel sinkt doppelt so schnell.',
+   kauf(){ S.schlafsack=true; log('Schlafsack gekauft. Endlich warme Nächte.', 'gut'); }},
+  {id:'hund', emoji:'🐕', name:'Straßenhund "Kalle"', preis:1500, hat:()=>!!S.hund,
+   desc:'+3 Verteidigung, trainierbar für mehr Angriff. Dein bester Kumpel.',
+   kauf(){ S.hund='Kalle'; if(!S.hunde.includes('kalle')) S.hunde.push('kalle'); log('Du hast Kalle vom Tierheim geholt. Er mag dich sofort. 🐕', 'gut'); }},
+];
+function kaufen(id){
+  if(imKnast()){ toast('Du sitzt im Knast!'); return; }
+  const it = SHOP.find(x=>x.id===id);
+  if(!it) return;
+  if(it.hat && it.hat()){ return; }
+  const preis = Math.round(it.preis * (1 - storyEff().rabatt));
+  if(S.geld < preis){ toast('Zu wenig Kohle!'); return; }
+  S.geld -= preis;
+  it.kauf();
+  toast(`${it.emoji} ${it.name} gekauft!`);
+  render(); speichern();
+}
+
+/* ================= BILDUNG ================= */
+const KURSE = [
+  {id:'pfand', feld:'pfand', name:'Pfandkunde', max:3, basisPreis:200, sek:60,
+   desc:'Du lernst, wo das gute Pfand steckt. Pro Stufe +0,10 € pro Flasche.', effektText:'Pfandwert erhöht!'},
+  {id:'kampf', feld:'kampf', name:'Straßenkampf', max:3, basisPreis:400, sek:90,
+   desc:'Schwitzkasten, Beinstellen, Ellenbogen. Pro Stufe +2 Angriff.', effektText:'Angriff +2!'},
+  {id:'rhetorik', feld:'rhetorik', name:'Bettel-Rhetorik', max:3, basisPreis:300, sek:75,
+   desc:'"Haste mal \'n Euro?" mit Stil. Pro Stufe +35 % Bettel-Einnahmen.', effektText:'Betteln bringt mehr!'},
+];
+function kursStarten(id){
+  const k = KURSE.find(x=>x.id===id);
+  const stufe = S.bildung[k.feld];
+  if(stufe >= k.max) return;
+  const preis = k.basisPreis * (stufe+1);
+  if(S.geld < preis){ toast('Zu wenig Kohle für den Kurs!'); return; }
+  const ok = aktionStarten('kurs', `Kurs: ${k.name} ${['I','II','III'][stufe]}`, k.sek, {kurs:k});
+  if(ok){ S.geld -= preis; render(); speichern(); }
+}
+
+/* ================= GEBIETE (Feature 1) ================= */
+const GEBIETE = [
+  {id:'park',    emoji:'🌳', name:'Stadtpark',       mult:1.0, minLvl:1,  preis:0},
+  {id:'bahnhof', emoji:'🚉', name:'Bahnhofsviertel', mult:1.6, minLvl:3,  preis:500},
+  {id:'szene',   emoji:'🎶', name:'Szeneviertel',    mult:2.4, minLvl:6,  preis:2000},
+  {id:'villen',  emoji:'🏰', name:'Villenviertel',   mult:3.5, minLvl:10, preis:6000},
+];
+function gebietKlick(id){
+  if(imKnast()){ toast('Du sitzt im Knast!'); return; }
+  const g = GEBIETE.find(x=>x.id===id);
+  if(S.gebiete.includes(id)){
+    S.gebiet = id;
+    toast(`${g.emoji} Sammelgebiet: ${g.name}`);
+  } else {
+    if(level() < g.minLvl){ toast(`Erst ab Level ${g.minLvl}!`); return; }
+    if(S.geld < g.preis){ toast('Zu wenig Kohle für die Standgebühr!'); return; }
+    S.geld -= g.preis; S.gebiete.push(id); S.gebiet = id;
+    log(`Neues Revier erschlossen: <b>${g.name}</b> (Ausbeute ×${g.mult})`, 'gut');
+    toast(`${g.emoji} ${g.name} freigeschaltet!`);
+  }
+  render(); speichern();
+}
+
+/* ================= ZUFALLSEREIGNISSE (Feature 5) ================= */
+const EREIGNISSE = [
+  {txt:'🚓 Polizeikontrolle! Du musst einen Teil zurücklassen...', mult:0.65},
+  {txt:'🌧️ Regenguss – alle flüchten und lassen ihr Leergut stehen!', mult:1.5},
+  {txt:'🎪 Straßenfest um die Ecke – Flaschen ohne Ende!', mult:1.8},
+  {txt:'😤 Ein anderer Sammler war schneller unterwegs. Mist.', mult:0.75},
+  {txt:'📦 Jemand stellt dir einen ganzen Kasten Leergut hin!', plus:15},
+  {txt:'🧲 Mit einem Magneten fischst du Dosen aus dem Kanal.', plus:8},
+];
+
+/* ================= MISSIONEN (Feature 2) ================= */
+const MISSION_TYPEN = [
+  {typ:'sammeln', text:z=>`Sammle ${z} Flaschen`,               ziel:l=>30 + l*15},
+  {typ:'muell',   text:z=>`Durchwühle ${z} Mülleimer`,          ziel:l=>Math.min(4 + Math.ceil(l/2), 12)},
+  {typ:'kampf',   text:z=>`Gewinne ${z} Revierkämpfe`,          ziel:l=>1 + Math.ceil(l/4)},
+  {typ:'betteln', text:z=>`Erbettle ${euro(z)}`,                ziel:l=>150 + l*60},
+  {typ:'pfand',   text:z=>`Löse ${z} Flaschen am Automaten ein`,ziel:l=>40 + l*20},
+];
+function neueMission(){
+  const aktive = S.missionen.map(m=>m.typ);
+  const pool = MISSION_TYPEN.filter(t=>!aktive.includes(t.typ));
+  const t = pool.length ? pool[zufall(0, pool.length-1)] : MISSION_TYPEN[zufall(0, MISSION_TYPEN.length-1)];
+  const l = level();
+  const ziel = t.ziel(l);
+  return {typ:t.typ, ziel, fortschritt:0, text:t.text(ziel),
+          belG: 100 + l*120 + zufall(0,100), belXp: 10 + l*6};
+}
+function missionFortschritt(typ, menge){
+  (S.missionen||[]).forEach(m=>{
+    if(m.typ===typ) m.fortschritt = Math.min(m.ziel, m.fortschritt + menge);
+  });
+}
+function missionAbholen(i){
+  if(imKnast()){ toast('Du sitzt im Knast!'); return; }
+  const m = S.missionen[i];
+  if(!m || m.fortschritt < m.ziel) return;
+  S.geld += m.belG;
+  log(`Auftrag erledigt: "${m.text}" – <b>+${euro(m.belG)}</b>, +${m.belXp} XP`, 'gut');
+  toast(`📋 Auftrag erledigt! +${euro(m.belG)}`);
+  xpGeben(m.belXp);
+  S.missionen[i] = neueMission();
+  render(); speichern();
+}
+
+/* ================= ERFOLGE (Feature 4) ================= */
+const ERFOLGE = [
+  {id:'f100',   name:'Flaschen-Azubi',           desc:'100 Flaschen gesammelt',        g:100,  xp:10,  cond:()=>S.statistik.flaschenGesamt>=100},
+  {id:'f1000',  name:'Leergut-Baron',            desc:'1.000 Flaschen gesammelt',      g:1000, xp:60,  cond:()=>S.statistik.flaschenGesamt>=1000},
+  {id:'f5000',  name:'Wandelnder Pfandautomat',  desc:'5.000 Flaschen gesammelt',      g:5000, xp:200, cond:()=>S.statistik.flaschenGesamt>=5000},
+  {id:'k1',     name:'Erster Haken',             desc:'Einen Revierkampf gewonnen',    g:150,  xp:15,  cond:()=>S.statistik.kaempfeGewonnen>=1},
+  {id:'k15',    name:'Schrecken des Vorplatzes', desc:'15 Revierkämpfe gewonnen',      g:1500, xp:80,  cond:()=>S.statistik.kaempfeGewonnen>=15},
+  {id:'m25',    name:'Tonnen-Torpedo',           desc:'25 Mülleimer durchwühlt',       g:300,  xp:25,  cond:()=>S.statistik.muellGesamt>=25},
+  {id:'g100',   name:'Hunni in der Socke',       desc:'100 € gleichzeitig besessen',   g:500,  xp:40,  cond:()=>S.geld>=10000},
+  {id:'hund',   name:'Bester Freund',            desc:'Einen Hund adoptiert',          g:200,  xp:20,  cond:()=>!!S.hund},
+  {id:'prof',   name:'Straßen-Professor',        desc:'Alle Kurse gemeistert',         g:2000, xp:100, cond:()=>S.bildung.pfand>=3&&S.bildung.kampf>=3&&S.bildung.rhetorik>=3},
+  {id:'rick5',  name:'Ricks Albtraum',           desc:'5× beim Hütchenspiel gewonnen', g:800,  xp:40,  cond:()=>S.statistik.huetchenSiege>=5},
+  {id:'villen', name:'Ganz oben angekommen',     desc:'Villenviertel freigeschaltet',  g:1000, xp:60,  cond:()=>S.gebiete.includes('villen')},
+  {id:'crew',    name:'Bandenchef',              desc:'Alle 3 Kumpels angeheuert',        g:1500, xp:80,  cond:()=>S.kumpels.length>=3},
+  {id:'klau10',  name:'Langfinger',              desc:'10 Klau-Touren geglückt',          g:600,  xp:35,  cond:()=>S.statistik.klauErfolge>=10},
+  {id:'knast3',  name:'Stammzelle',              desc:'3× im Knast gesessen',             g:300,  xp:20,  cond:()=>S.statistik.knastBesuche>=3},
+  {id:'boss',    name:'Der neue Pate',           desc:'Den Paten vom Großmarkt besiegt',  g:3000, xp:150, cond:()=>S.statistik.bossSiege>=1},
+  {id:'streak7', name:'Stammgast bei Achmed',    desc:'7-Tage-Serie bei der Tagesration', g:2000, xp:100, cond:()=>S.daily.streak>=7},
+  {id:'album',   name:'Korken-König',            desc:'Alle 10 Kronkorken gesammelt',     g:5000, xp:150, cond:()=>S.korken.length>=KORKEN.length},
+  {id:'wurf10',  name:'Zielwasser',              desc:'10 Volltreffer beim Weitwurf',     g:800,  xp:40,  cond:()=>S.statistik.wurfPerfekt>=10},
+  {id:'bank',    name:'Unter der Matratze',      desc:'100 € auf dem Sparbuch',           g:1000, xp:50,  cond:()=>S.bank>=10000},
+  {id:'umzug',   name:'Tapetenwechsel',          desc:'In eine neue Stadt gezogen',       g:1000, xp:60,  cond:()=>S.stadt>=1},
+  {id:'festival',name:'Festival-Veteran',        desc:'Eine 24-Stunden-Festivalsuche durchgezogen', g:2500, xp:120, cond:()=>S.statistik.festivals>=1},
+  {id:'story',   name:'Legende der Straße',      desc:'Alle 5 Kapitel der Straßengeschichte erlebt', g:5000, xp:250, cond:()=>S.story && S.story.kapitel > STORY.length},
+  {id:'saisonk', name:'Zeitzeuge',               desc:'Ersten Saison-Kronkorken gefunden',    g:500,  xp:30,  cond:()=>S.saisonKorken.length>=1},
+  {id:'vierjz',  name:'Vier Jahreszeiten',       desc:'In allen vier Jahreszeiten gespielt',  g:2000, xp:100, cond:()=>S.saisonenGespielt.length>=4},
+  {id:'rennen1', name:'Straßensprinter',         desc:'Erstes Wettrennen gegen Konny gewonnen', g:500, xp:30, cond:()=>S.statistik.rennenSiege>=1},
+  {id:'respekt50', name:'Ernstgenommen',         desc:'Respekt 50 bei Konny erreicht',        g:1500, xp:80,  cond:()=>S.konny && S.konny.respekt>=50},
+  {id:'konnycrew', name:'Vom Rivalen zum Kumpel', desc:'Konny sammelt für dich',              g:2000, xp:100, cond:()=>S.kumpels.includes('konny')},
+  {id:'sm1',     name:'Erster Deal',             desc:'Ein Schwarzmarkt-Gesuch erfüllt',      g:500,  xp:30,  cond:()=>S.statistik.smDeals>=1},
+  {id:'sm6',     name:'Gut vernetzt',            desc:'Mit allen 6 Wanderhändlern gehandelt', g:2500, xp:120, cond:()=>S.markt.getroffen.length>=6},
+  {id:'smU6',    name:'Sammler des Verbotenen',  desc:'Alle 6 Unikate gleichzeitig besessen', g:5000, xp:200, cond:()=>S.markt.unikate.length>=6},
+  {id:'kiste1',  name:'Wochensieger',            desc:'Erste Wochenkiste geholt',             g:1000, xp:60,  cond:()=>S.statistik.wochenKisten>=1},
+  {id:'kiste5',  name:'Seriensieger',            desc:'5 Wochenkisten geholt',                g:5000, xp:200, cond:()=>S.statistik.wochenKisten>=5},
+  {id:'stern5',  name:'Staatsfeind Nr. 1',       desc:'5 Fahndungssterne erreicht',           g:1000, xp:60,  cond:()=>S.fahndung>=5},
+  {id:'razzia3', name:'Aalglatt',                desc:'3 Razzien erlebt (und überlebt)',      g:800,  xp:40,  cond:()=>S.statistik.razzien>=3},
+  {id:'staffel', name:'Rudelführer',             desc:'Drei Hunde in der Staffel',            g:1500, xp:80,  cond:()=>S.hunde.length>=3},
+  {id:'wette5',  name:'Wett-König',              desc:'5 Hunderennen-Wetten gewonnen',        g:2000, xp:100, cond:()=>S.statistik.hundeWetten>=5},
+];
+function pruefeErfolge(){
+  for(const e of ERFOLGE){
+    if(!S.erfolge.includes(e.id) && e.cond()){
+      S.erfolge.push(e.id);
+      S.geld += e.g;
+      log(`🏅 ERFOLG freigeschaltet: <b>${e.name}</b>! (+${euro(e.g)}, +${e.xp} XP)`, 'gut');
+      toast(`🏅 Erfolg: ${e.name}!`);
+      xpGeben(e.xp);
+      speichern();
+    }
+  }
+}
+
+/* ================= HÜTCHENSPIEL (Feature 3) ================= */
+const RICK_EINSAETZE = [50, 200, 500, 2000];
+let rickEinsatz = 50;
+function rickEinsatzSetzen(e){ rickEinsatz = e; render(); }
+function rickSpielen(becher){
+  if(imKnast()){ toast('Du sitzt im Knast!'); return; }
+  if(S.aktion){ toast('Du bist gerade unterwegs!'); return; }
+  if(S.geld < rickEinsatz){ toast('Zu wenig Kohle für den Einsatz!'); return; }
+  S.geld -= Math.round(rickEinsatz * (1 - konnyEff().rickRabatt));
+  let richtig = zufall(0,2);
+  let betrogen = false;
+  if(S.promille >= 2 && richtig === becher && Math.random() < 0.5){
+    richtig = (richtig+1)%3; betrogen = true;
+  }
+  if(richtig !== becher && Math.random() < storyEff().rick){ richtig = becher; }
+  const b = $('rickBericht'); b.style.display = 'block';
+  if(becher === richtig){
+    const gewinn = Math.round(rickEinsatz*(2.7 + (titelEff().rick||0)));
+    S.geld += gewinn; S.statistik.huetchenSiege++;
+    b.className = 'kampfbericht sieg';
+    b.innerHTML = `🎉 <b>Die Kugel!</b> Rick knurrt und zahlt <b>${euro(gewinn)}</b> aus.`;
+    log(`Hütchenspiel gewonnen: netto +${euro(gewinn-rickEinsatz)}`, 'gut');
+  } else {
+    b.className = 'kampfbericht niederlage';
+    b.innerHTML = `😏 Nix drunter. Rick grinst: "Nochmal, Chef?" <b>−${euro(rickEinsatz)}</b>${betrogen ? '<br><i>Bei deinem Pegel siehst du eh doppelt...</i>' : ''}`;
+    log(`Hütchenspiel verloren: −${euro(rickEinsatz)}`, 'schlecht');
+  }
+  xpGeben(1);
+  render(); speichern();
+}
+
+/* ================= CREW (Feature 6) ================= */
+const KUMPELS = [
+  {id:'fritz',  emoji:'🧢', name:'Flaschen-Fritz', preis:3000,  rate:2,  desc:'Sammelt 2 Flaschen pro Minute – auch wenn du offline bist.'},
+  {id:'dieter', emoji:'🎸', name:'Dosen-Dieter',   preis:8000,  rate:5,  desc:'Straßenmusiker mit Adleraugen: 5 Flaschen pro Minute.'},
+  {id:'paula',  emoji:'👒', name:'Pfand-Paula',    preis:20000, rate:12, desc:'Die Legende persönlich: 12 Flaschen pro Minute.'},
+  {id:'schorsch', emoji:'🎩', name:'Story-Schorsch', preis:0, rate:3, story:true, desc:'Alter Haudegen aus Kapitel 3 – sammelt aus Freundschaft, nicht für Geld.'},
+  {id:'konny', emoji:'😤', name:'Konny Konkurrenz', preis:0, rate:8, story:true, desc:'Dein Ex-Rivale. Sammelt jetzt für dich – und grummelt dabei. 8 Flaschen/Min.'},
+];
+function kumpelRate(){ return KUMPELS.filter(k=>S.kumpels.includes(k.id)).reduce((s,k)=>s+k.rate,0); }
+function kumpelAnheuern(id){
+  if(imKnast()){ toast('Du sitzt im Knast!'); return; }
+  const k = KUMPELS.find(x=>x.id===id);
+  if(!k || S.kumpels.includes(id)) return;
+  if(S.geld < k.preis){ toast('Zu wenig Kohle!'); return; }
+  S.geld -= k.preis; S.kumpels.push(id);
+  log(`${k.emoji} <b>${k.name}</b> ist jetzt in deiner Crew! (+${k.rate} Flaschen/Min.)`, 'gut');
+  toast(`${k.emoji} ${k.name} angeheuert!`);
+  render(); speichern();
+}
+
+/* ================= KLAUEN & KNAST (Feature 7) ================= */
+function klauen(){
+  if(imKnast()){ toast('Du sitzt im Knast!'); return; }
+  if(S.aktion){ toast('Du bist gerade unterwegs!'); return; }
+  if(jetzt() < S.klauBereit) return;
+  if(zuBesoffen()){ S.klauBereit = jetzt()+45000; render(); speichern(); return; }
+  S.klauBereit = jetzt()+45000;
+  const risiko = Math.max(0.05, (istNacht() ? 0.15 : 0.25) + (S.promille >= 1.5 ? 0.10 : 0) + storyEff().klauRisiko + wochenEff().klauRisiko + fahndungEff().klauRisiko + hundEff().klauRisiko);
+  if(Math.random() < risiko){
+    S.knastBis = jetzt() + saisonEff().knastMs + fahndungEff().knastPlus;
+    S.statistik.knastBesuche++;
+    fahndungPlus(2, 'auf frischer Tat erwischt');
+    const strafe = Math.round(S.geld*0.15);
+    S.geld -= strafe;
+    log(`🚔 ERWISCHT! Der Hausdetektiv war schneller. 90 Sekunden Zelle und <b>−${euro(strafe)}</b> Strafe.`, 'schlecht');
+    toast('🚔 Ab in den Knast!');
+  } else {
+    const beute = Math.round(zufall(80, 80 + level()*40) * prestigeFaktor() * (istNacht() ? saisonEff().klauNachtX : 1) * wochenEff().klauBeute);
+    const fl = zufall(0,5);
+    S.geld += beute; S.flaschen += fl; S.statistik.flaschenGesamt += fl;
+    S.statistik.klauErfolge++;
+    fahndungPlus(1, 'Klau-Tour');
+    xpGeben(5);
+    log(`🛍️ Klau-Tour geglückt: <b>${euro(beute)}</b>${fl ? ` und ${fl} Flaschen` : ''} eingesackt!`, 'gut');
+    toast(`🛍️ +${euro(beute)}`);
+  }
+  render(); speichern();
+}
+
+/* ================= TAGESRATION (Feature 8) ================= */
+const heuteStr = () => new Date().toDateString();
+function tagesbonus(){
+  if(imKnast()){ toast('Im Knast gibt\'s nur Wasser und Brot!'); return; }
+  if(S.daily.last === heuteStr()) return;
+  const gestern = new Date(jetzt()-86400000).toDateString();
+  S.daily.streak = (S.daily.last === gestern) ? Math.min(7, S.daily.streak+1) : 1;
+  S.daily.last = heuteStr();
+  const g = 50 + S.daily.streak*100, fl = S.daily.streak*5, xp = S.daily.streak*10;
+  S.geld += g; S.flaschen += fl; S.statistik.flaschenGesamt += fl;
+  log(`🎁 Tagesration abgeholt (Serie: Tag ${S.daily.streak}): <b>+${euro(g)}</b>, +${fl} Flaschen, +${xp} XP`, 'gut');
+  toast(`🎁 Tag ${S.daily.streak}: +${euro(g)}!`);
+  xpGeben(xp);
+  render(); speichern();
+}
+
+/* ================= BOSSKAMPF (Feature 9) ================= */
+const BOSS = {emoji:'🕴️', name:'Der Pate vom Großmarkt', atk:35, minLvl:8};
+function kampfBoss(){
+  if(imKnast()){ toast('Du sitzt im Knast!'); return; }
+  if(level() < BOSS.minLvl){ toast(`Erst ab Level ${BOSS.minLvl}!`); return; }
+  if(jetzt() < S.bossBereit){ toast('Der Pate empfängt dich noch nicht wieder!'); return; }
+  if(S.aktion){ toast('Du bist gerade unterwegs!'); return; }
+  S.bossBereit = jetzt() + 300000;
+  const meins = gesamtAtk() + (S.feuerwerk?5:0) + gesamtDef()*0.5 + Math.random()*8;
+  const seins = BOSS.atk + Math.random()*8;
+  const b = $('kampfBericht'); b.style.display = 'block';
+  if(S.bier>0) S.bier--;
+  if(S.feuerwerk) S.feuerwerk = false;
+  if(meins >= seins){
+    const beute = Math.round(zufall(2500,5000) * prestigeFaktor() * (1 + storyEff().bossBeute));
+    S.geld += beute; S.flaschen += 30; S.statistik.flaschenGesamt += 30;
+    S.statistik.bossSiege++; S.statistik.kaempfeGewonnen++;
+    fahndungPlus(1, 'Bosskampf auf offener Straße');
+    missionFortschritt('kampf', 1);
+    xpGeben(60);
+    b.className = 'kampfbericht sieg';
+    b.innerHTML = `👑 <b>DU HAST DEN PATEN BESIEGT!</b><br>Beute: <b>${euro(beute)}</b> und 30 Flaschen aus seinem Lager. Der Vorplatz gehört dir!`;
+    log(`BOSSKAMPF gewonnen gegen ${BOSS.name}: +${euro(beute)}, +30 Flaschen!`, 'gut');
+    toast('👑 Der Pate ist besiegt!');
+  } else {
+    const verlust = Math.round(S.geld*0.20);
+    S.geld -= verlust; S.statistik.kaempfeVerloren++;
+    xpGeben(5);
+    b.className = 'kampfbericht niederlage';
+    b.innerHTML = `🩹 <b>Der Pate lacht nur...</b><br>Seine Leibwache wirft dich raus: <b>−${euro(verlust)}</b>. Trainier weiter und komm wieder!`;
+    log(`BOSSKAMPF verloren gegen ${BOSS.name}: −${euro(verlust)}`, 'schlecht');
+    toast('🩹 Der Pate war zu stark...');
+  }
+  render(); speichern();
+}
+
+/* ================= SPERRMÜLL-ALARM (Feature 10) ================= */
+let sperrBis = 0, sperrNaechster = jetzt() + zufall(120,300)*1000;
+function sperrmuell(){
+  if(jetzt() > sperrBis) return;
+  if(imKnast()){ toast('Du sitzt im Knast!'); return; }
+  sperrBis = 0; sperrNaechster = jetzt() + sperrDelay()*1000;
+  const n = zufall(15,35) + (S.markt.unikate.includes('stadtplan') ? 5 : 0);
+  S.flaschen += n; S.statistik.flaschenGesamt += n;
+  S.statistik.sperrmuellFunde++;
+  missionFortschritt('sammeln', n);
+  xpGeben(8);
+  log(`🚨 Sperrmüll geplündert: <b>${n} Flaschen</b> auf einen Schlag!`, 'gut');
+  toast(`🚨 +${n} Flaschen!`);
+  render(); speichern();
+}
+
+/* ================= TRÖDEL (Feature 13) ================= */
+const TROEDEL = [
+  {id:'kabel',  emoji:'🔌', name:'Kupferkabel',           wert:150},
+  {id:'toaster',emoji:'🍞', name:'Toaster (defekt)',      wert:200},
+  {id:'handy',  emoji:'📱', name:'Altes Handy',           wert:300},
+  {id:'radio',  emoji:'📻', name:'Kofferradio',           wert:450},
+  {id:'uhr',    emoji:'⌚', name:'"Rolex" vom Flohmarkt', wert:800},
+];
+function troedelFund(){
+  const t = TROEDEL[zufall(0, TROEDEL.length-1)];
+  S.troedel[t.id] = (S.troedel[t.id]||0)+1;
+  log(`${t.emoji} Fundstück: <b>${t.name}</b> (Wert: ${euro(t.wert)}) – verkaufbar bei Achmed.`, 'gut');
+}
+function troedelVerkaufen(){
+  if(imKnast()){ toast('Du sitzt im Knast!'); return; }
+  let summe = 0, anz = 0;
+  for(const t of TROEDEL){ const n = S.troedel[t.id]||0; summe += n*t.wert; anz += n; S.troedel[t.id] = 0; }
+  if(anz === 0){ toast('Kein Trödel im Beutel!'); return; }
+  summe = Math.round(summe * (1 + saisonEff().troedel));
+  S.geld += summe;
+  log(`Trödel verkauft (${anz} Teile): <b>+${euro(summe)}</b>`, 'gut');
+  toast(`💰 +${euro(summe)}`);
+  xpGeben(anz);
+  render(); speichern();
+}
+
+/* ================= KRONKORKEN-ALBUM (Feature 14) ================= */
+const KORKEN = [
+  {id:'stern',emoji:'🌟'},{id:'anker',emoji:'⚓'},{id:'loewe',emoji:'🦁'},{id:'klee',emoji:'🍀'},
+  {id:'gitarre',emoji:'🎸'},{id:'rakete',emoji:'🚀'},{id:'schaedel',emoji:'💀'},{id:'einhorn',emoji:'🦄'},
+  {id:'herz',emoji:'❤️'},{id:'krone',emoji:'👑'},
+];
+function korkenFund(){
+  const k = KORKEN[zufall(0, KORKEN.length-1)];
+  if(S.korken.includes(k.id)){
+    S.geld += 10;
+    log(`${k.emoji} Kronkorken-Doppler → als Altmetall verkauft (+${euro(10)})`);
+  } else {
+    S.korken.push(k.id);
+    log(`${k.emoji} NEUER Kronkorken fürs Album! (${S.korken.length}/${KORKEN.length})`, 'gut');
+    toast(`${k.emoji} Neuer Korken! ${S.korken.length}/${KORKEN.length}`);
+  }
+}
+
+/* ================= TITEL (Feature 17) ================= */
+const TITEL = [
+  {id:'f1000', name:'Leergut-Baron',            bonus:'+10 % Sammelausbeute',        eff:{sammeln:0.10}},
+  {id:'k15',   name:'Schrecken des Vorplatzes', bonus:'+2 Angriff',                  eff:{atk:2}},
+  {id:'boss',  name:'Der neue Pate',            bonus:'+2 Verteidigung',             eff:{def:2}},
+  {id:'prof',  name:'Straßen-Professor',        bonus:'+15 % Bettel-Einnahmen',      eff:{betteln:0.15}},
+  {id:'rick5', name:'Ricks Albtraum',           bonus:'Rick zahlt ×2,9 statt ×2,7',  eff:{rick:0.2}},
+  {id:'eintreiber',    name:'Beschützer',        bonus:'+1 Angriff (Story-Kapitel 2)',        eff:{atk:1}},
+  {id:'nille_gedeckt', name:'Nilles Vertrauter', bonus:'+5 % Sammelausbeute (Story-Kapitel 4)', eff:{sammeln:0.05}},
+  {id:'konny100', name:'Konnys Albtraum', bonus:'+1 Angriff (Respekt 100)', eff:{atk:1}, frei:()=>S.konny && S.konny.respekt>=100},
+];
+function titelWaehlen(id){
+  const t = TITEL.find(x=>x.id===id);
+  if(id && !(t && titelFrei(t))) return;
+  S.titel = (S.titel === id) ? null : id;
+  toast(S.titel ? '👑 Titel angelegt!' : 'Titel abgelegt.');
+  render(); speichern();
+}
+
+/* ================= SPARKASSE (Feature 15) ================= */
+function zinsen(){
+  const s = SLOT();
+  if(!S.zinsSlot) S.zinsSlot = s;
+  const diff = Math.min(12, s - S.zinsSlot);
+  if(diff > 0 && S.bank > 0){
+    const alt = S.bank;
+    S.bank = Math.round(S.bank * Math.pow(1.005, diff));
+    if(S.bank > alt) log(`🏦 Zinsen gutgeschrieben: <b>+${euro(S.bank-alt)}</b>`, 'gut');
+  }
+  S.zinsSlot = s;
+}
+function bankEinzahlen(alles){
+  if(imKnast()){ toast('Du sitzt im Knast!'); return; }
+  const b = alles ? S.geld : Math.floor(S.geld/2);
+  if(b <= 0){ toast('Nichts zum Einzahlen!'); return; }
+  S.geld -= b; S.bank += b;
+  toast(`🏦 ${euro(b)} eingezahlt.`);
+  render(); speichern();
+}
+function bankAbheben(){
+  if(imKnast()){ toast('Du sitzt im Knast!'); return; }
+  if(S.bank <= 0){ toast('Sparbuch ist leer!'); return; }
+  S.geld += S.bank;
+  toast(`🏦 ${euro(S.bank)} abgehoben.`);
+  S.bank = 0;
+  render(); speichern();
+}
+
+/* ================= FLASCHEN-WEITWURF (Feature 12) ================= */
+let wurfPos = 0, wurfDir = 1;
+setInterval(()=>{
+  wurfPos += wurfDir*3.2;
+  if(wurfPos >= 100){ wurfPos = 100; wurfDir = -1; }
+  if(wurfPos <= 0){ wurfPos = 0; wurfDir = 1; }
+  const m = $('wurfMarker'); if(m) m.style.left = wurfPos+'%';
+}, 30);
+function werfen(){
+  if(imKnast()){ toast('Du sitzt im Knast!'); return; }
+  if(S.aktion){ toast('Du bist gerade unterwegs!'); return; }
+  if(jetzt() < S.wurfBereit) return;
+  if(S.flaschen < 1){ toast('Keine Flasche zum Werfen!'); return; }
+  S.wurfBereit = jetzt()+10000;
+  S.flaschen--;
+  const d = Math.abs(wurfPos-50);
+  if(d <= 6){
+    const g = Math.round(150*prestigeFaktor());
+    S.geld += g; S.statistik.wurfPerfekt++;
+    xpGeben(5);
+    log(`🎯 VOLLTREFFER beim Flaschen-Weitwurf: <b>+${euro(g)}</b>!`, 'gut');
+    toast(`🎯 Volltreffer! +${euro(g)}`);
+  } else if(d <= 20){
+    S.geld += 50; xpGeben(2);
+    log(`👍 Guter Wurf, knapp am Loch vorbei: +${euro(50)}`, 'gut');
+    toast(`👍 +${euro(50)}`);
+  } else {
+    log('💥 Daneben! Die Flasche zerschellt an der Wand. Peinlich.', 'schlecht');
+    toast('💥 Daneben!');
+  }
+  render(); speichern();
+}
+
+/* ================= WAGEN-TUNING (Feature 19) ================= */
+const TUNING_PREISE = [4000, 10000, 25000];
+function wagenTunen(){
+  if(imKnast()){ toast('Du sitzt im Knast!'); return; }
+  if(!S.wagen){ toast('Du brauchst erst einen Einkaufswagen!'); return; }
+  if(S.wagenStufe >= 3) return;
+  const p = TUNING_PREISE[S.wagenStufe];
+  if(S.geld < p){ toast('Zu wenig Kohle!'); return; }
+  S.geld -= p; S.wagenStufe++;
+  log(`🔧 Wagen getunt auf Stufe ${S.wagenStufe}: quietschfreie Räder, mehr Stauraum! (+20 % Ausbeute)`, 'gut');
+  toast(`🔧 Tuning-Stufe ${S.wagenStufe}!`);
+  render(); speichern();
+}
+
+/* ================= UMZUG / PRESTIGE (Feature 11) ================= */
+const STAEDTE = ['Hamburg','Berlin','München','Köln','Frankfurt','Leipzig','Dresden','Bremen'];
+function stadtName(){ return STAEDTE[Math.min(S.stadt, STAEDTE.length-1)]; }
+function umzug(){
+  if(imKnast()){ toast('Aus dem Knast zieht keiner um!'); return; }
+  if(level() < 12){ toast('Erst ab Level 12!'); return; }
+  const ziel = STAEDTE[Math.min(S.stadt+1, STAEDTE.length-1)];
+  bestaetigen(`🚚 Umzug nach ${ziel}?`,
+    `<b>Du verlierst:</b> Geld, Sparbuch, Flaschen, Level, Ausrüstung, Crew und Bildung.<br>
+     <b>Du behältst:</b> Erfolge, Kronkorken, Titel, Tagesserie und Statistik.<br><br>
+     Dafür gibt's <b>dauerhaft +10 %</b> auf alle Einnahmen pro Stadt!`,
+    'Koffer packen!',
+    ()=>{
+      const hugoBleibt = S.markt.unikate.includes('hugo');
+      const behalten = {stadt: S.stadt+1, erfolge: S.erfolge, korken: S.korken, titel: S.titel, statistik: S.statistik, daily: S.daily, story: S.story, konny: S.konny, saisonKorken: S.saisonKorken, saisonenGespielt: S.saisonenGespielt, logs: S.logs};
+      S = Object.assign(NEU(), behalten);
+      if(hugoBleibt){ S.markt.unikate.push('hugo'); S.hugoLetzte = jetzt(); }
+      while(S.missionen.length < 3) S.missionen.push(neueMission());
+      log(`🚚 UMZUG! Willkommen in <b>${stadtName()}</b>. Dauerhafter Prestige-Bonus: <b>+${S.stadt*10} %</b> auf alle Einnahmen!`, 'gut');
+      toast(`🚚 Willkommen in ${stadtName()}!`);
+      render(); speichern();
+    });
+}
+
+/* ================= FESTIVAL (Feature 21) ================= */
+function istWochenende(){ const d = new Date().getDay(); return d === 0 || d === 6; }
+function festivalStarten(){
+  if(!festivalOffen()){ toast('Das Festivalgelände ist gerade dicht!'); return; }
+  if(imKnast()){ toast('Du sitzt im Knast!'); return; }
+  if(S.aktion){ toast('Du bist schon unterwegs!'); return; }
+  bestaetigen('🎪 24-Stunden-Suche starten?',
+    'Du bist einen <b>ganzen Tag</b> auf dem Festivalgelände unterwegs und kannst solange nichts anderes machen.<br><br>Das Spiel darf dabei geschlossen sein – die Beute wartet auf dich!',
+    'Ab aufs Gelände!',
+    ()=>{ aktionStarten('festival', 'Festival: 24-Stunden-Suche 🎪', 86400, {}); });
+}
+
+/* ================= STRASSENGESCHICHTEN (Feature 22) ================= */
+const STORY_ABSOLUT = ['geld','wagen'];
+function storyZaehler(art){
+  const st = S.statistik;
+  switch(art){
+    case 'flaschen': return st.flaschenGesamt;
+    case 'pfand':    return st.pfandEingeloest;
+    case 'muell':    return st.muellGesamt;
+    case 'kampf':    return st.kaempfeGewonnen;
+    case 'klau':     return st.klauErfolge;
+    case 'knast':    return st.knastBesuche;
+    case 'rick':     return st.huetchenSiege;
+    case 'boss':     return st.bossSiege;
+    case 'geld':     return S.geld;
+    case 'wagen':    return S.wagen ? 1 : 0;
+  }
+  return 0;
+}
+function storyFortschritt(){
+  const k = STORY[S.story.kapitel-1]; if(!k) return 0;
+  const s = k.schritte[S.story.schritt]; if(!s) return 0;
+  const w = storyZaehler(s.ziel[0]);
+  return STORY_ABSOLUT.includes(s.ziel[0]) ? w : w - (S.story.basis||0);
+}
+
+const STORY = [
+{ name:'Ankunft', gate:()=>true, gateText:'',
+  zus:'Achmed hat dir die Grundlagen der Straße gezeigt – und du hast deinen ersten Einkaufswagen.',
+  ende:{g:500, xp:40},
+  schritte:[
+   { auftrag:'Sammle 10 Flaschen', ziel:['flaschen',10],
+     vorher:[
+      {w:'🧔 Achmed', t:'He, du da! Neu auf der Straße, was? Man sieht es am sauberen Kragen.'},
+      {w:'🧔 Achmed', t:'Hör zu: Wer hier überleben will, sammelt Pfand. Bring mir <b>10 Flaschen</b>, dann reden wir weiter.'}
+     ]},
+   { auftrag:'Gib 10 Flaschen ab (Kiosk oder Supermarkt)', ziel:['pfand',10],
+     vorher:[
+      {w:'🧔 Achmed', t:'Nicht schlecht für den Anfang! Aber Flaschen im Beutel machen nicht satt.'},
+      {w:'🧔 Achmed', t:'<b>Gib sie ab</b> – bei mir am Kiosk geht es schnell, beim Supermarkt prüft Nille ewig, nimmt aber alles.'}
+     ]},
+   { auftrag:'Durchwühle 5 Mülleimer', ziel:['muell',5],
+     vorher:[
+      {w:'🧔 Achmed', t:'Jetzt kennst du das Geschäft. Profi-Tipp: In den <b>Tonnen</b> liegt mehr als Müll – Pfand, Kleingeld, manchmal ein halber Döner.'}
+     ]},
+   { auftrag:'Kauf dir einen Einkaufswagen (25 €)', ziel:['wagen',1],
+     vorher:[
+      {w:'🧔 Achmed', t:'Letzte Lektion: Ohne Werkzeug bleibst du klein. Spar auf einen <b>Einkaufswagen</b> – gibt es bei mir im Kiosk.'}
+     ],
+     entscheidung:{
+       frage:'Achmed grinst: „So, Frischling. Jetzt brauchst du noch einen Straßennamen. Wie sollen sie dich nennen?"',
+       a:{label:'Flaschen-Fuchs 🦊', id:'name_fuchs', t:'Achmed nickt anerkennend: „Der Fuchs findet jede Flasche." <b>(+2 % Sammelausbeute – für immer)</b>'},
+       b:{label:'Münz-Magnet 🧲', id:'name_magnet', t:'Achmed lacht: „Bei dir bleibt das Kleingeld kleben!" <b>(+2 % Bettel-Einnahmen – für immer)</b>'}
+     }}
+  ]},
+{ name:'Achmeds Problem', gate:()=>level()>=4, gateText:'Beginnt ab Level 4.',
+  zus:'Zwei Eintreiber wollten Achmeds Kiosk übernehmen – du hast dich entschieden, wie das endet.',
+  ende:{g:1000, xp:60},
+  schritte:[
+   { auftrag:'Suche Hinweise: durchwühle 8 Mülleimer', ziel:['muell',8],
+     vorher:[
+      {w:'🚬 Fremder', t:'Zwei Typen in Bomberjacken lehnen am Kiosk. Einer schnippt seine Kippe weg: „Sag Achmed – <b>Freitag ist Zahltag</b>."'},
+      {w:'🧔 Achmed', t:'Die treiben Schulden ein, die ich nie gemacht habe! Find raus, wer dahintersteckt – die <b>Tonnen im Viertel</b> hören alles.'}
+     ]},
+   { auftrag:'Halte 20 € bereit', ziel:['geld',2000],
+     vorher:[
+      {w:'🧔 Achmed', t:'Ein Zettel im Müll: „Bahnhofsviertel. Freitag. 20 Euro." Also gut – entweder wir zahlen, oder wir zeigen Zähne.'},
+      {w:'🧔 Achmed', t:'Besorg erstmal das <b>Geld</b>. Für alle Fälle.'}
+     ],
+     entscheidung:{
+       frage:'Freitag. Die Eintreiber stehen vor dem Kiosk und klopfen an die Scheibe. Was tust du?',
+       a:{label:'Schulden zahlen (−20 €)', id:'schulden_bezahlt', t:'Achmed atmet auf: „Das vergesse ich dir nie. Ab heute zahlst du bei mir <b>10 % weniger – für immer</b>."'},
+       b:{label:'Zähne zeigen! 👊', id:'eintreiber', t:'Ihr verjagt die beiden – der Kiez redet noch Wochen davon. <b>Titel „Beschützer" freigeschaltet!</b> Aber die Polizei hat dich jetzt auf dem Zettel <b>(+5 % Klau-Risiko)</b>.'}
+     }},
+   { auftrag:'Gewinne 3 Revierkämpfe', ziel:['kampf',3],
+     vorher:[
+      {w:'🧔 Achmed', t:'Egal wie es gelaufen ist – zeig dem Viertel jetzt, dass mit uns nicht zu spaßen ist.'}
+     ]}
+  ]},
+{ name:'Der alte Schorsch', gate:()=>S.statistik.kaempfeGewonnen>=10, gateText:'Beginnt, sobald du 10 Revierkämpfe gewonnen hast.',
+  zus:'Du hast Schorsch wiedergefunden – die Sammler-Legende von früher.',
+  ende:{g:800, xp:80},
+  schritte:[
+   { auftrag:'Sammle 150 Flaschen', ziel:['flaschen',150],
+     vorher:[
+      {w:'🎩 Alter Mann', t:'Am Kanal sitzt ein Mann mit zerbeultem Zylinder. „Ich war mal der beste Sammler der Stadt", murmelt er. „<b>Story-Schorsch</b> nannten sie mich."'},
+      {w:'🎩 Schorsch', t:'Beweis mir, dass du das Zeug zum Pfandkönig hast, Junge. <b>150 Flaschen.</b> Dann zeig ich dir, wie man wirklich sammelt.'}
+     ]},
+   { auftrag:'Löse 100 Flaschen ein (Schorschs Regel: nur beim guten Kurs!)', ziel:['pfand',100],
+     vorher:[
+      {w:'🎩 Schorsch', t:'Ordentlich! Zweite Lektion: Sammeln kann jeder – <b>verkaufen</b> muss man können. Beobachte den Kurs. Geduld schlägt Gier.'}
+     ]},
+   { auftrag:'Gewinne 2 Revierkämpfe für Schorsch', ziel:['kampf',2],
+     vorher:[
+      {w:'🎩 Schorsch', t:'Sie haben mir meinen alten Schlafplatz genommen – Brecher-Bernd und seine Leute. Hilf mir, das zu <b>regeln</b>.'}
+     ],
+     entscheidung:{
+       frage:'Schorschs alter Schlafplatz ist wieder frei. Er sieht dich lange an: „Und was nun, Junge?"',
+       a:{label:'Schorsch in die Crew holen', id:'schorsch_crew', t:'Schorsch setzt den Zylinder ab: „Dann sammle ich eben wieder. Für dich." <b>(Neues Crew-Mitglied: 3 Flaschen/Min. – kostenlos!)</b>'},
+       b:{label:'Den Schlafplatz übernehmen', id:'schorsch_platz', t:'Schorsch nickt langsam: „Der beste Sammelplatz der Stadt. Nutz ihn gut." <b>(+5 % Sammelausbeute – für immer)</b>'}
+     }}
+  ]},
+{ name:'Nilles Geheimnis', gate:()=>level()>=9, gateText:'Beginnt ab Level 9.',
+  zus:'Du kennst jetzt Nilles Geheimnis – und hast entschieden, was damit geschieht.',
+  ende:{g:2000, xp:100},
+  schritte:[
+   { auftrag:'Gib 100 Flaschen ab und beobachte Nille', ziel:['pfand',100],
+     vorher:[
+      {w:'🥤 Rick', t:'Psst. Schon mal aufgefallen, dass Nille <b>jede Flasche einzeln</b> prüft? Kein Mensch ist SO streng. Der sucht was. Beobachte ihn.'}
+     ]},
+   { auftrag:'Lande 1× im Knast (autsch...)', ziel:['knast',1],
+     vorher:[
+      {w:'🧔 Achmed', t:'Im Knast sitzt einer, der früher für Nille gearbeitet hat. Es gäbe da einen... <b>unkonventionellen Weg</b>, an ihn ranzukommen.'},
+      {w:'🧔 Achmed', t:'Ich sage nur: Der Hausdetektiv vom Supermarkt ist freitags besonders wachsam. Du weißt, was zu tun ist.'}
+     ]},
+   { auftrag:'Finde die Beweise: durchwühle 12 Mülleimer', ziel:['muell',12],
+     vorher:[
+      {w:'👤 Zellengenosse', t:'Nille? Der schmuggelt seit Jahren Sonderpfand am System vorbei – und sammelt <b>Beweise gegen seinen eigenen Chef</b>. Such in den Tonnen hinterm Markt!'}
+     ],
+     entscheidung:{
+       frage:'Du hältst Nilles Beweismappe in den Händen. Regen tropft aufs Papier. Was tust du damit?',
+       a:{label:'Nille melden 📋', id:'nille_gemeldet', t:'Nille wird versetzt – sein Nachfolger prüft nur noch Stichproben. <b>(Supermarkt-Abgabe dauert ab jetzt nur noch 20 Minuten!)</b>'},
+       b:{label:'Nille decken 🤫', id:'nille_gedeckt', t:'Nille schüttelt dir stumm die Hand. Ab jetzt „übersieht" er bei dir das ein oder andere. <b>(+10 % Pfandwert im Supermarkt, Titel „Nilles Vertrauter"!)</b>'}
+     }}
+  ]},
+{ name:'Die Wahrheit über den Paten', gate:()=>level()>=12, gateText:'Beginnt ab Level 12.',
+  zus:'Das Finale: Du kennst die Wahrheit über den Paten – und hast über sein Schicksal entschieden.',
+  ende:{g:5000, xp:200,
+    dialog:[{w:'🥤 Rick', t:'He, Champ. Der hier... hat dem <b>alten</b> Pfandkönig gehört. Jetzt gehört er dir. <b>(Ricks geheimer Becher: +5 % Gewinnchance beim Hütchenspiel – für immer!)</b>'}],
+    extra:()=>{ if(!S.story.entscheidungen.includes('rick_becher')) S.story.entscheidungen.push('rick_becher'); }},
+  schritte:[
+   { auftrag:'Gewinne 3× beim Hütchenspiel', ziel:['rick',3],
+     vorher:[
+      {w:'🥤 Rick', t:'Du willst was über den <b>Paten</b> wissen? Tja... mein Gedächtnis funktioniert komisch. Es wird besser, wenn ich <b>verliere</b>.'},
+      {w:'🥤 Rick', t:'Schlag mich 3× beim Hütchenspiel – dann rede ich.'}
+     ]},
+   { auftrag:'Besiege den Paten vom Großmarkt', ziel:['boss',1],
+     vorher:[
+      {w:'🥤 Rick', t:'Na gut, na gut! Der Pate... war der <b>erste Pfandkönig</b> dieser Stadt. Vor zwanzig Jahren. Der Beste, den es je gab.'},
+      {w:'🥤 Rick', t:'Dann hat ihn die Gier gefressen. Willst du die ganze Wahrheit, musst du ihn <b>besiegen</b>. Von Pfandkönig zu Pfandkönig.'}
+     ],
+     entscheidung:{
+       frage:'Der Pate liegt am Boden, sein Hut rollt über den Vorplatz. „Mach schon", knurrt er. „Beende es. Oder werde wie ich." Was tust du?',
+       a:{label:'Gnade zeigen 🤝', id:'pate_gnade', t:'„Du bist besser, als ich es je war", sagt der Pate leise – und zahlt dir fortan Tribut. <b>(Boss-Beute dauerhaft +50 %)</b>'},
+       b:{label:'Den Thron nehmen 👑', id:'pate_sturz', t:'Der Vorplatz gehört dir. Ganz allein. Die Straße flüstert einen neuen Namen. <b>(+1 Angriff, +1 Verteidigung – für immer)</b>'}
+     }}
+  ]}
+];
+
+const ENTSCHEIDUNGS_INFO = {
+  name_fuchs:      'Straßenname „Flaschen-Fuchs" – +2 % Sammelausbeute',
+  name_magnet:     'Straßenname „Münz-Magnet" – +2 % Bettel-Einnahmen',
+  schulden_bezahlt:'Achmeds Schulden bezahlt – dauerhaft 10 % Rabatt im Kiosk',
+  eintreiber:      'Die Eintreiber verjagt – Titel „Beschützer", aber +5 % Klau-Risiko',
+  schorsch_crew:   'Story-Schorsch in die Crew geholt – +3 Flaschen/Min., kostenlos',
+  schorsch_platz:  'Schorschs Schlafplatz übernommen – +5 % Sammelausbeute',
+  nille_gemeldet:  'Nille gemeldet – Supermarkt-Abgabe dauert nur noch 20 Minuten',
+  nille_gedeckt:   'Nille gedeckt – +10 % Pfandwert im Supermarkt, Titel „Nilles Vertrauter"',
+  pate_gnade:      'Dem Paten Gnade gewährt – Boss-Beute dauerhaft +50 %',
+  pate_sturz:      'Den Thron genommen – dauerhaft +1 Angriff und +1 Verteidigung',
+  rick_becher:     'Ricks geheimer Becher – +5 % Gewinnchance beim Hütchenspiel'
+};
+
+function entscheidungAnwenden(id){
+  S.story.entscheidungen.push(id);
+  if(id === 'schulden_bezahlt') S.geld = Math.max(0, S.geld - 2000);
+  if(id === 'eintreiber') xpGeben(15);
+  if(id === 'schorsch_crew' && !S.kumpels.includes('schorsch')) S.kumpels.push('schorsch');
+}
+
+/* Dialog-System auf Modal-Basis */
+let dialogQueue = [], dialogDanach = null;
+function dialogeZeigen(bloecke, danach){
+  dialogQueue = bloecke.slice();
+  dialogDanach = danach || null;
+  modalModus = 'dialog';
+  $('modalNein').style.display = 'none';
+  naechsterDialog();
+}
+function naechsterDialog(){
+  const b = dialogQueue.shift();
+  if(!b){
+    $('modal').style.display = 'none';
+    $('modalNein').style.display = '';
+    modalModus = 'frage';
+    const f = dialogDanach; dialogDanach = null;
+    if(f) f();
+    return;
+  }
+  $('modalTitel').textContent = b.w;
+  $('modalText').innerHTML = b.t;
+  $('modalJa').querySelector('span').textContent = dialogQueue.length ? 'Weiter ▸' : 'Alles klar';
+  $('modal').style.display = 'flex';
+  $('modalJa').onclick = naechsterDialog;
+}
+function entscheidungZeigen(frage, a, b, cb){
+  modalModus = 'entscheidung';
+  $('modalTitel').textContent = '🤔 Deine Entscheidung';
+  $('modalText').innerHTML = frage;
+  $('modalJa').querySelector('span').textContent = a.label;
+  $('modalNein').style.display = '';
+  $('modalNein').querySelector('span').textContent = b.label;
+  $('modal').style.display = 'flex';
+  const fertig = wahl => {
+    $('modal').style.display = 'none';
+    modalModus = 'frage';
+    $('modalNein').querySelector('span').textContent = 'Lieber nicht...';
+    cb(wahl);
+  };
+  $('modalJa').onclick = ()=>fertig(a);
+  $('modalNein').onclick = ()=>fertig(b);
+}
+
+function storyWeiter(){
+  const k = STORY[S.story.kapitel-1];
+  if(!k || !k.gate()) return;
+  const s = k.schritte[S.story.schritt];
+  if(S.story.phase === 'neu'){
+    dialogeZeigen(s.vorher, ()=>{
+      S.story.phase = 'aktiv';
+      S.story.basis = STORY_ABSOLUT.includes(s.ziel[0]) ? 0 : storyZaehler(s.ziel[0]);
+      render(); speichern();
+    });
+    return;
+  }
+  if(storyFortschritt() < s.ziel[1]) return;
+  const abschluss = ()=>schrittAbschliessen(k);
+  if(s.entscheidung){
+    const e = s.entscheidung;
+    entscheidungZeigen(e.frage, e.a, e.b, wahl => {
+      entscheidungAnwenden(wahl.id);
+      log(`📖 Entscheidung getroffen: <b>${wahl.label}</b>`, 'gut');
+      dialogeZeigen([{w:'📖 Straßengeschichte', t:wahl.t}], abschluss);
+    });
+  } else {
+    abschluss();
+  }
+}
+function schrittAbschliessen(k){
+  S.story.schritt++;
+  if(S.story.schritt >= k.schritte.length){
+    const e = k.ende;
+    const fertig = ()=>{
+      S.geld += e.g || 0;
+      if(e.extra) e.extra();
+      log(`📖 Kapitel ${S.story.kapitel} „${k.name}" abgeschlossen! <b>+${euro(e.g||0)}</b>, +${e.xp} XP`, 'gut');
+      toast(`📖 Kapitel ${S.story.kapitel} geschafft!`);
+      xpGeben(e.xp || 0);
+      S.story.kapitel++; S.story.schritt = 0; S.story.phase = 'neu';
+      render(); speichern();
+    };
+    if(e.dialog) dialogeZeigen(e.dialog, fertig); else fertig();
+  } else {
+    S.story.phase = 'neu';
+    render(); speichern();
+    storyWeiter();
+  }
+}
+
+/* ================= JAHRESZEITEN & KALENDER (Feature 23) ================= */
+const SAISON_INFO = {
+  fruehling:{emoji:'🌸', name:'Frühling', boni:'Betteln +15 %, Tonnen-Cooldown nur 12 Sek.'},
+  sommer:{emoji:'☀️', name:'Sommer', boni:'Sammeln +20 %, Festival auch freitags!'},
+  herbst:{emoji:'🍂', name:'Herbst', boni:'Trödelwert +20 %, Sperrmüll-Alarme häufiger.'},
+  winter:{emoji:'❄️', name:'Winter', boni:'Sammeln −10 %, aber Pfandkurs +5 ct und der Knast „wärmt" nur 60 Sek.'}
+};
+function saison(){
+  const m = new Date().getMonth();
+  if(m>=2 && m<=4) return 'fruehling';
+  if(m>=5 && m<=7) return 'sommer';
+  if(m>=8 && m<=10) return 'herbst';
+  return 'winter';
+}
+const EREIGNIS_KAL = [
+  {id:'fruehjahrsputz', emoji:'🧹', name:'Frühjahrsputz',  fenster:'15.–21.03.', boni:'Trödelwert +30 %, mehr Sperrmüll', test:d=>d.getMonth()===2 && d.getDate()>=15 && d.getDate()<=21},
+  {id:'ostern',         emoji:'🐰', name:'Ostersuche',     fenster:'01.–07.04.', boni:'Goldeier in den Tonnen (je 2 €)',  test:d=>d.getMonth()===3 && d.getDate()<=7},
+  {id:'maifeier',       emoji:'🍻', name:'Maifeierwoche',  fenster:'30.04.–06.05.', boni:'Betteln +30 %', test:d=>(d.getMonth()===3 && d.getDate()>=30)||(d.getMonth()===4 && d.getDate()<=6)},
+  {id:'stadtfest',      emoji:'🎪', name:'Stadtfestwoche', fenster:'01.–07.07.', boni:'Festival TÄGLICH startbar', test:d=>d.getMonth()===6 && d.getDate()<=7},
+  {id:'wiesn',          emoji:'🥨', name:'Volksfestwoche', fenster:'20.–26.09.', boni:'Sammeln +30 %', test:d=>d.getMonth()===8 && d.getDate()>=20 && d.getDate()<=26},
+  {id:'gruselnacht',    emoji:'🎃', name:'Gruselnacht',    fenster:'28.10.–03.11.', boni:'Nachts doppelte Klau-Beute', test:d=>(d.getMonth()===9 && d.getDate()>=28)||(d.getMonth()===10 && d.getDate()<=3)},
+  {id:'advent',         emoji:'🎄', name:'Adventsmarkt',   fenster:'01.–24.12.', boni:'Betteln +25 %, Pfandkurs +5 ct', test:d=>d.getMonth()===11 && d.getDate()<=24},
+  {id:'silvester',      emoji:'🎆', name:'Silvesterwoche', fenster:'28.12.–02.01.', boni:'Böllerpfand: Sammeln +50 %', test:d=>(d.getMonth()===11 && d.getDate()>=28)||(d.getMonth()===0 && d.getDate()<=2)}
+];
+function ereignis(d){ d = d || new Date(); return EREIGNIS_KAL.find(e=>e.test(d)) || null; }
+function naechstesEreignis(){
+  for(let i=1; i<370; i++){
+    const ev = ereignis(new Date(jetzt() + i*86400000));
+    if(ev) return {ev, tage:i};
+  }
+  return null;
+}
+function saisonEff(){
+  const s = saison(), ev = ereignis(), id = ev ? ev.id : '';
+  return {
+    betteln:(s==='fruehling'?0.15:0) + (id==='maifeier'?0.30:0) + (id==='advent'?0.25:0),
+    muellCd: s==='fruehling'?12000:15000,
+    sammeln:(s==='sommer'?0.20:0) + (s==='winter'?-0.10:0) + (id==='silvester'?0.5:0) + (id==='wiesn'?0.30:0),
+    troedel:(s==='herbst'?0.20:0) + (id==='fruehjahrsputz'?0.30:0),
+    sperrOfter: s==='herbst' || id==='fruehjahrsputz',
+    pfandPlus:(s==='winter'?5:0) + (id==='advent'?5:0),
+    knastMs: s==='winter'?60000:90000,
+    festivalFreitag: s==='sommer',
+    festivalTaeglich: id==='stadtfest',
+    klauNachtX: id==='gruselnacht'?2:1,
+    goldeier: id==='ostern'
+  };
+}
+function festivalOffen(){
+  if(saisonEff().festivalTaeglich) return true;
+  const d = new Date().getDay();
+  if(d===0 || d===6) return true;
+  if(d===5 && saisonEff().festivalFreitag) return true;
+  return false;
+}
+function sperrDelay(){ return Math.round((saisonEff().sperrOfter ? zufall(140,280) : zufall(180,360)) / (wochenEff().sperrDoppelt ? 2 : 1)); }
+function saisonKorkenChance(){
+  const ev = ereignis();
+  if(!ev) return;
+  const kid = 'sk_' + ev.id;
+  if(S.saisonKorken.includes(kid)) return;
+  if(Math.random() < 0.06){
+    S.saisonKorken.push(kid);
+    log(`${ev.emoji} SAISON-KRONKORKEN „${ev.name}" fürs Album!`, 'gut');
+    toast(`${ev.emoji} Saison-Korken gefunden!`);
+  }
+}
+
+/* ================= DER RIVALE: KONNY (Feature 24) ================= */
+function konnyLevel(){ return Math.max(2, level() + (Math.floor(slotHash(SLOT()+7)*3) - 1)); }
+function konnyEff(){
+  const r = S.konny.respekt;
+  return { rickRabatt: r>=10?0.05:0, gebiet: r>=25?0.3:0 };
+}
+const RESPEKT_STUFEN = [
+  {ab:10,  text:'Rick gibt dir 5 % Rabatt auf den Einsatz („Konny bürgt")'},
+  {ab:25,  text:'Konnys Geheimspot: +0,3 auf den Gebiets-Multiplikator'},
+  {ab:50,  text:'Konny gibt auf – und sammelt für dich (8 Flaschen/Min.)!', crew:true},
+  {ab:100, text:'Titel „Konnys Albtraum" freigeschaltet (+1 Angriff)'}
+];
+function respektGeben(n){
+  const vorher = S.konny.respekt;
+  S.konny.respekt += n;
+  RESPEKT_STUFEN.forEach(st=>{
+    if(vorher < st.ab && S.konny.respekt >= st.ab){
+      log(`😤 RESPEKT-STUFE ${st.ab}: ${st.text}`, 'gut');
+      toast(`😤 Respekt ${st.ab} erreicht!`);
+      if(st.crew && !S.kumpels.includes('konny')) S.kumpels.push('konny');
+    }
+  });
+}
+function konnySpruch(){
+  const st = S.statistik;
+  const sp = [
+    `${st.flaschenGesamt} Flaschen insgesamt? Süß. Ich zähl meine gar nicht mehr.`,
+    st.knastBesuche>0 ? `Schon ${st.knastBesuche}× im Knast gewesen? Amateur.` : 'Noch NIE im Knast? Du traust dich ja gar nichts.',
+    `Der Pfandkurs steht bei ${euro(pfandKurs())} – aber du checkst das eh nicht.`,
+    `Level ${level()}? Ich bin Level ${konnyLevel()}. Reiner Zufall natürlich.`,
+    st.bossSiege>0 ? 'Okay, das mit dem Paten war... ganz okay. FÜR DEINE Verhältnisse.' : 'Der Pate lacht über dich. Hab ich gehört. Von mir.',
+    `${S.flaschen} Flaschen im Beutel und keine Ahnung, wann man verkauft.`,
+    st.kaempfeVerloren>st.kaempfeGewonnen ? 'Deine Kampfbilanz ist peinlicher als meine Frisur.' : 'Deine Siege? Glück. Alles nur Glück.',
+    `Dein Hund${S.hund?' '+S.hund:''} mag mich übrigens lieber als dich.`,
+    `Rang „${rang()}"... die vergeben die echt an jeden.`,
+    st.huetchenSiege>=5 ? 'Rick heult mir vor, dass du ihn abzockst. Respekt. Ähm – ich meine: ZUFALL!' : 'Rick sagt, du verlierst bei ihm ständig. Wusste ich es doch.',
+    S.kumpels.length ? `${S.kumpels.length} Kumpels in der Crew? Gekaufte Freunde zählen nicht.` : 'Keine Crew? Wundert mich kein bisschen.',
+    'Ich war heute am Sperrmüll. VOR dir. Immer VOR dir.'
+  ];
+  return sp[zufall(0, sp.length-1)];
+}
+let rennen = null;
+function rennenStarten(){
+  if(imKnast()){ toast('Du sitzt im Knast!'); return; }
+  if(S.aktion){ toast('Du bist gerade unterwegs!'); return; }
+  if(rennen || hundeRennen) return;
+  if(jetzt() < S.konny.rennenBereit){ toast('Konny braucht noch eine Pause!'); return; }
+  if(S.geld < 200){ toast('Der Einsatz kostet 2 €!'); return; }
+  bestaetigen('😤 Wettrennen gegen Konny?',
+    'Einsatz: <b>2 €</b> von jedem – der Sieger nimmt alles.<br><br><b>3 Minuten</b>, wer mehr Flaschen sammelt gewinnt. Tippe den Sammeln-Knopf so schnell du kannst (jede 10. Flasche ist eine Sprudelkiste = +5)! Auch die <b>Leertaste</b> funktioniert.<br><br><i>Achtung: Seite verlassen = Rennen verloren, Einsatz weg.</i>',
+    'Auf die Plätze!',
+    ()=>{
+      S.geld -= 200;
+      S.konny.letztesRennen = jetzt();
+      rennen = {ende: jetzt()+180000, du:0, konny:0, letzterTipp:0};
+      render(); speichern();
+    });
+}
+function rennenTipp(){
+  if(!rennen) return;
+  if(jetzt() - rennen.letzterTipp < 80) return;
+  rennen.letzterTipp = jetzt();
+  rennen.du++;
+  if(rennen.du % 10 === 0){ rennen.du += 5; }
+}
+function rennenEnde(){
+  const du = rennen.du, ko = Math.floor(rennen.konny);
+  const sieg = du > ko;
+  S.konny.rennenBereit = jetzt() + 600000;
+  rennen = null;
+  if(sieg){
+    S.geld += 400; S.statistik.rennenSiege++;
+    respektGeben(3); xpGeben(15);
+    log(`🏁 WETTRENNEN GEWONNEN! ${du} : ${ko} – Konny zahlt zähneknirschend <b>4,00 €</b>. (+3 Respekt)`, 'gut');
+    toast('🏁 Sieg gegen Konny!');
+  } else {
+    xpGeben(5);
+    log(`🏁 Wettrennen verloren: ${du} : ${ko}. Konny: „Wie IMMER."`, 'schlecht');
+    toast('🏁 Konny war schneller...');
+  }
+  render(); speichern();
+}
+function kaempfenKonny(){
+  if(imKnast()){ toast('Du sitzt im Knast!'); return; }
+  if(jetzt() < S.kampfBereit){ toast('Du brauchst noch eine Verschnaufpause!'); return; }
+  if(S.aktion){ toast('Du bist gerade unterwegs!'); return; }
+  S.kampfBereit = jetzt() + 30000;
+  const meins = gesamtAtk() + (S.feuerwerk?5:0) + gesamtDef()*0.5 + Math.random()*6;
+  const seins = 2 + konnyLevel()*2 + Math.random()*6;
+  if(S.feuerwerk) S.feuerwerk = false;
+  if(S.bier>0) S.bier--;
+  const b = $('kampfBericht'); b.style.display = 'block';
+  if(meins >= seins){
+    const beute = Math.round((150 + konnyLevel()*30) * prestigeFaktor());
+    S.geld += beute; S.statistik.kaempfeGewonnen++;
+    missionFortschritt('kampf', 1);
+    respektGeben(1); xpGeben(8 + konnyLevel());
+    b.className = 'kampfbericht sieg';
+    b.innerHTML = `🏆 <b>Konny vermöbelt!</b> +${euro(beute)} und <b>+1 Respekt</b>. Er murmelt was von „unfair".`;
+    log(`Duell gegen Konny gewonnen: +${euro(beute)}, +1 Respekt`, 'gut');
+  } else {
+    const v = Math.round(S.geld*0.08);
+    S.geld -= v; S.statistik.kaempfeVerloren++;
+    xpGeben(3);
+    b.className = 'kampfbericht niederlage';
+    b.innerHTML = `🤕 Konny gewinnt – und tanzt dabei. <b>−${euro(v)}</b>. Das gibt Wochen voller Sprüche...`;
+    log(`Duell gegen Konny verloren: −${euro(v)}`, 'schlecht');
+  }
+  render(); speichern();
+}
+
+/* ================= SCHWARZMARKT (Feature 25) ================= */
+const HAENDLER = [
+  {id:'slavko', emoji:'🕶️', name:'Schatten-Slavko', unikat:{id:'kralle',    emoji:'🦾', name:'Greifzange „Die Kralle"', preis:6000,  desc:'Mülleimer-Cooldown nur noch 10 Sekunden.'}},
+  {id:'petra',  emoji:'👵', name:'Perlen-Petra',    unikat:{id:'kette',     emoji:'📿', name:'Glücksperlenkette',       preis:8000,  desc:'Jackpot-Chance in Tonnen verdoppelt.'}},
+  {id:'gregor', emoji:'🎻', name:'Geigen-Gregor',   unikat:{id:'geige',     emoji:'🎻', name:'Straßengeige',            preis:9000,  desc:'Betteln: 10 % Chance auf doppelte Einnahme.'}},
+  {id:'kalle',  emoji:'🧊', name:'Kühlbox-Kalle',   unikat:{id:'kuehlbox',  emoji:'🧊', name:'Profi-Kühlbox',           preis:5000,  desc:'Bier macht nur noch +0,2 ‰ Pegel.'}},
+  {id:'karla',  emoji:'🗺️', name:'Karten-Karla',    unikat:{id:'stadtplan', emoji:'🗺️', name:'Stadtplan von 1987',      preis:7000,  desc:'+5 Flaschen bei jedem Sperrmüll-Fund.'}},
+  {id:'toni',   emoji:'🐦', name:'Tauben-Toni',     unikat:{id:'hugo',      emoji:'🐦', name:'Taube „Hugo"',            preis:12000, desc:'Bringt jede Stunde 1–3 Flaschen vorbei. Zieht sogar mit um!'}}
+];
+function unikatEff(){
+  const u = S.markt.unikate;
+  return {
+    jackpot: u.includes('kette') ? 2 : 1,
+    geige: u.includes('geige') ? 0.10 : 0
+  };
+}
+function marktInfo(){
+  const slot = SLOT();
+  const zyklus = Math.floor(slot/18);
+  const phase = slot % 18;
+  const da = z => slotHash(z*31+5) < 0.75;
+  const idx = z => Math.floor(slotHash(z*17+3)*HAENDLER.length) % HAENDLER.length;
+  if(da(zyklus) && phase < 8){
+    return {aktiv:true, zyklus, h:HAENDLER[idx(zyklus)], restMin:(8-phase)*10};
+  }
+  let z = zyklus + 1;
+  while(!da(z)) z++;
+  return {aktiv:false, minuten:(z*18 - slot)*10};
+}
+function marktGesuch(z, h){
+  const r1 = slotHash(z*13+1), r2 = slotHash(z*7+2);
+  if(r1 < 0.5){
+    const t = TROEDEL[Math.floor(r2*TROEDEL.length) % TROEDEL.length];
+    const menge = 1 + Math.floor(slotHash(z*3+4)*3);
+    const mult = 2 + Math.round(slotHash(z*5+6)*10)/10;
+    return {typ:'troedel', t, menge, preis: Math.round(t.wert*menge*mult)};
+  }
+  const menge = 100 + Math.floor(r2*4)*50;
+  const preis = Math.round(menge * pfandWert() * (0.8 + slotHash(z*9+8)*0.7));
+  return {typ:'flaschen', menge, preis};
+}
+function gesuchErfuellen(){
+  if(imKnast()){ toast('Du sitzt im Knast!'); return; }
+  const mi = marktInfo();
+  if(!mi.aktiv || S.markt.deal === mi.zyklus) return;
+  const g = marktGesuch(mi.zyklus, mi.h);
+  if(g.typ === 'troedel'){
+    if((S.troedel[g.t.id]||0) < g.menge){ toast('Dir fehlt die Ware!'); return; }
+    S.troedel[g.t.id] -= g.menge;
+  } else {
+    if(S.flaschen < g.menge){ toast('Zu wenig Flaschen!'); return; }
+    S.flaschen -= g.menge;
+  }
+  const hehlerBonus = Math.round(g.preis * fahndungEff().hehler);
+  S.geld += g.preis + hehlerBonus;
+  S.markt.deal = mi.zyklus;
+  S.statistik.smDeals++;
+  if(!S.markt.getroffen.includes(mi.h.id)) S.markt.getroffen.push(mi.h.id);
+  log(`🕶️ Deal mit ${mi.h.name}: <b>+${euro(g.preis + hehlerBonus)}</b>${hehlerBonus>0?` (davon ${euro(hehlerBonus)} Hehler-Zuschlag – heiße Ware!)`:''}. Keine Fragen.`, 'gut');
+  toast(`🤝 +${euro(g.preis)}`);
+  xpGeben(10);
+  render(); speichern();
+}
+function unikatKaufen(){
+  if(imKnast()){ toast('Du sitzt im Knast!'); return; }
+  const mi = marktInfo();
+  if(!mi.aktiv) return;
+  const u = mi.h.unikat;
+  if(S.markt.unikate.includes(u.id)) return;
+  if(S.geld < u.preis){ toast('Zu wenig Kohle!'); return; }
+  S.geld -= u.preis;
+  S.markt.unikate.push(u.id);
+  if(u.id === 'hugo') S.hugoLetzte = jetzt();
+  log(`${u.emoji} UNIKAT gekauft: <b>${u.name}</b>! ${u.desc}`, 'gut');
+  toast(`${u.emoji} ${u.name}!`);
+  render(); speichern();
+}
+function suppeKaufen(){
+  if(imKnast()){ toast('Du sitzt im Knast!'); return; }
+  if(S.geld < 300){ toast('Zu wenig Kohle!'); return; }
+  S.geld -= 300;
+  S.promille = Math.max(0, S.promille - 0.5);
+  log('🍲 Warme Suppe vom Schwarzmarkt. Der Kopf wird klarer. (−0,5 ‰)');
+  toast('🍲 −0,5 ‰');
+  render(); speichern();
+}
+function feuerwerkKaufen(){
+  if(imKnast()){ toast('Du sitzt im Knast!'); return; }
+  if(S.feuerwerk) return;
+  if(S.geld < 500){ toast('Zu wenig Kohle!'); return; }
+  S.geld -= 500;
+  S.feuerwerk = true;
+  log('🧨 Feuerwerkskörper eingesteckt: Der nächste Kampf startet mit +5 Angriff!');
+  toast('🧨 +5 Atk (nächster Kampf)');
+  render(); speichern();
+}
+let marktAngekuendigt = -1;
+
+/* ================= WOCHENWETTE (Feature 26) ================= */
+function wocheNr(){ return Math.floor((jetzt() - 4*86400000) / 604800000); } // Montag-basiert (Epoch = Do, −4 Tage = Mo-Grenze)
+function wocheRestStunden(){ return Math.max(1, Math.ceil(((wocheNr()+1)*604800000 + 4*86400000 - jetzt())/3600000)); }
+
+const WOCHEN_MODS = [
+  {id:'doppelpfand', emoji:'♻️', name:'Pfandschwemme',    desc:'Pfandkurs ×1,25 – aber Sammeln −10 %.'},
+  {id:'sturm',       emoji:'🌪️', name:'Sturmwoche',       desc:'Sammeln −20 %, dafür Sperrmüll doppelt so häufig.'},
+  {id:'razzia',      emoji:'🚔', name:'Razzia-Woche',     desc:'Klau-Risiko +10 %-Punkte, aber Klau-Beute ×2.'},
+  {id:'flaute',      emoji:'🪙', name:'Kleingeld-Flaute', desc:'Betteln −50 %, dafür Kampf-Beute +50 %.'},
+  {id:'goldrausch',  emoji:'💰', name:'Goldrausch',       desc:'Tonnen-Jackpot-Chance verdreifacht.'},
+  {id:'nachtleben',  emoji:'🌙', name:'Nachtleben',       desc:'Nacht-Sammelbonus verdoppelt (+40 % statt +20 %).'}
+];
+function wochenMod(){ return WOCHEN_MODS[Math.floor(slotHash(wocheNr()*11+2)*WOCHEN_MODS.length) % WOCHEN_MODS.length]; }
+function wochenEff(){
+  const id = wochenMod().id;
+  return {
+    pfandFaktor: id==='doppelpfand'?1.25:1,
+    sammeln: (id==='doppelpfand'?-0.10:0) + (id==='sturm'?-0.20:0),
+    sperrDoppelt: id==='sturm',
+    klauRisiko: id==='razzia'?0.10:0,
+    klauBeute: id==='razzia'?2:1,
+    betteln: id==='flaute'?-0.50:0,
+    kampfBeute: id==='flaute'?1.5:1,
+    jackpot: id==='goldrausch'?3:1,
+    nachtX: id==='nachtleben'?1.4:1.2
+  };
+}
+
+const WOCHEN_ZIELE = [
+  {typ:'flaschen', text:z=>`Sammle ${z} Flaschen`,      ziel:l=>200+l*80},
+  {typ:'pfand',    text:z=>`Löse ${z} Flaschen ein`,    ziel:l=>150+l*60},
+  {typ:'muell',    text:z=>`Durchwühle ${z} Mülleimer`, ziel:l=>25+l*3},
+  {typ:'kampf',    text:z=>`Gewinne ${z} Kämpfe`,       ziel:l=>8+Math.ceil(l/2)},
+  {typ:'klau',     text:z=>`${z} Klau-Touren`,          ziel:l=>5+Math.ceil(l/3)},
+  {typ:'rick',     text:z=>`Gewinne ${z}× bei Rick`,    ziel:l=>3+Math.ceil(l/4)}
+];
+function wocheStarten(){
+  const nr = wocheNr(), l = level();
+  const pool = [...WOCHEN_ZIELE];
+  const ziele = [];
+  for(let i=0; i<3; i++){
+    const t = pool.splice(Math.floor(slotHash(nr*7+i*3)*pool.length) % pool.length, 1)[0];
+    const z = t.ziel(l);
+    ziele.push({typ:t.typ, ziel:z, text:t.text(z), belohnt:false});
+  }
+  S.woche = {nr, ziele, kiste:false,
+    basis:{flaschen:S.statistik.flaschenGesamt, pfand:S.statistik.pfandEingeloest,
+           muell:S.statistik.muellGesamt, kampf:S.statistik.kaempfeGewonnen,
+           klau:S.statistik.klauErfolge, rick:S.statistik.huetchenSiege}};
+  log(`🏆 Neue Wochenwette: <b>${wochenMod().emoji} ${wochenMod().name}</b> – ${wochenMod().desc}`, 'gut');
+}
+function wochenFortschritt(z){ return Math.min(z.ziel, Math.max(0, storyZaehler(z.typ) - (S.woche.basis[z.typ]||0))); }
+function wochenZielAbholen(i){
+  if(imKnast()){ toast('Du sitzt im Knast!'); return; }
+  const z = S.woche.ziele[i];
+  if(!z || z.belohnt || wochenFortschritt(z) < z.ziel) return;
+  z.belohnt = true;
+  const g = 300 + level()*80;
+  S.geld += g;
+  log(`🏆 Wochenziel geschafft: „${z.text}" → <b>+${euro(g)}</b>`, 'gut');
+  toast(`🏆 +${euro(g)}`);
+  xpGeben(20 + level()*4);
+  if(S.woche.ziele.every(x=>x.belohnt) && !S.woche.kiste){
+    S.woche.kiste = true;
+    S.statistik.wochenKisten++;
+    const kg = 500 + level()*150;
+    S.geld += kg;
+    log(`🎁 WOCHENKISTE! Alle drei Ziele geschafft: <b>+${euro(kg)}</b> und +150 XP!`, 'gut');
+    toast(`🎁 Wochenkiste: +${euro(kg)}!`);
+    xpGeben(150);
+  }
+  render(); speichern();
+}
+
+/* ================= FAHNDUNGSLEVEL (Feature 27) ================= */
+function fahndungEff(){
+  const f = S.fahndung;
+  return { klauRisiko: f*0.04, knastPlus: f*15000, hehler: f*0.10 };
+}
+function fahndungPlus(n, grund){
+  const vorher = S.fahndung;
+  S.fahndung = Math.min(5, S.fahndung + n);
+  if(S.fahndung > vorher){
+    log(`👮 Fahndung steigt (${grund}): ${'★'.repeat(S.fahndung)}${'☆'.repeat(5-S.fahndung)}`, 'schlecht');
+    if(S.fahndung === 5) toast('👮 MAXIMALE FAHNDUNG!');
+  }
+}
+function schmiergeld(){
+  if(imKnast()){ toast('Du sitzt im Knast!'); return; }
+  if(S.fahndung <= 0){ toast('Deine Weste ist weiß!'); return; }
+  if(S.geld < 500){ toast('Schmiergeld kostet 5 €!'); return; }
+  S.geld -= 500;
+  S.fahndung = Math.max(0, S.fahndung - 2);
+  log(`🤫 Ein Umschlag wechselt den Besitzer... Fahndung: ${'★'.repeat(S.fahndung)}${'☆'.repeat(5-S.fahndung)}`);
+  toast('🤫 −2 Sterne');
+  render(); speichern();
+}
+
+/* ================= HUNDESTAFFEL & HUNDERENNEN (Feature 28) ================= */
+const HUNDE = [
+  {id:'kalle', emoji:'🐕',   name:'Kalle', preis:0,    tempo:5,   desc:'Dein erster Hund (aus dem Kiosk).'},
+  {id:'bello', emoji:'🐕‍🦺', name:'Bello', preis:2000, tempo:4.5, desc:'Wachsam wie ein Uhrwerk.'},
+  {id:'rex',   emoji:'🦮',   name:'Rex',   preis:3500, tempo:6,   desc:'Schnellster Straßenköter der Stadt.'}
+];
+const ROLLEN = {
+  wache:     {emoji:'🛡️', name:'Wache',    desc:'−8 %-Punkte Klau-Risiko, wehrt Razzien zu 75 % ab'},
+  spuernase: {emoji:'👃', name:'Spürnase', desc:'+1 Flasche bei jedem Tonnen-Flaschenfund'},
+  rennhund:  {emoji:'🏁', name:'Rennhund', desc:'Läuft im Hunderennen mit – mit Heimvorteil'}
+};
+function hundEff(){
+  return {
+    klauRisiko: S.hundRollen.wache ? -0.08 : 0,
+    razziaAbwehr: S.hundRollen.wache ? 0.75 : (S.hund ? 0.5 : 0),
+    spuernase: S.hundRollen.spuernase ? 1 : 0,
+    def: Math.max(0, S.hunde.length - 1)
+  };
+}
+function hundAdoptieren(id){
+  if(imKnast()){ toast('Du sitzt im Knast!'); return; }
+  const h = HUNDE.find(x=>x.id===id);
+  if(!h || S.hunde.includes(id)) return;
+  if(!S.hund){ toast('Hol dir erst Kalle aus dem Kiosk-Sortiment!'); return; }
+  if(S.geld < h.preis){ toast('Zu wenig Kohle!'); return; }
+  S.geld -= h.preis;
+  S.hunde.push(id);
+  log(`${h.emoji} <b>${h.name}</b> gehört jetzt zur Staffel! (+1 Verteidigung)`, 'gut');
+  toast(`${h.emoji} ${h.name} adoptiert!`);
+  render(); speichern();
+}
+function rolleZuweisen(rolle, hundId){
+  if(imKnast()){ toast('Du sitzt im Knast!'); return; }
+  if(!S.hunde.includes(hundId)) return;
+  if(S.hundRollen[rolle] === hundId){
+    S.hundRollen[rolle] = null;
+    toast(`${ROLLEN[rolle].emoji} Rolle abgelegt.`);
+  } else {
+    for(const r in S.hundRollen) if(S.hundRollen[r] === hundId) S.hundRollen[r] = null;
+    S.hundRollen[rolle] = hundId;
+    const h = HUNDE.find(x=>x.id===hundId);
+    toast(`${h.emoji} ${h.name} ist jetzt ${ROLLEN[rolle].name}!`);
+  }
+  render(); speichern();
+}
+
+const RENN_NPC = [
+  {emoji:'🐩', name:'Fifi Turbo'},
+  {emoji:'🐕‍🦺', name:'Blitz'},
+  {emoji:'🦴', name:'Knochen-Karl'},
+  {emoji:'🐾', name:'Wuschel'}
+];
+let hundeRennen = null, hundEinsatz = 50, hrInterval = null;
+function hundEinsatzSetzen(e){ hundEinsatz = e; render(); }
+function hundeStarterfeld(){
+  const s = SLOT();
+  const feld = RENN_NPC.map((h,i)=>{
+    const tempo = 4 + slotHash(s*7 + i*3 + 1)*3; // 4–7
+    return {emoji:h.emoji, name:h.name, tempo, pos:0, quote: Math.round((2 + (7-tempo)*1.2)*10)/10};
+  });
+  if(S.hundRollen.rennhund){
+    const eigen = HUNDE.find(x=>x.id===S.hundRollen.rennhund);
+    if(eigen && S.hunde.includes(eigen.id)){
+      const tempo = eigen.tempo + 0.5; // Heimvorteil
+      feld.push({emoji:eigen.emoji, name:eigen.name+' (deiner!)', tempo, pos:0, quote: Math.max(1.5, Math.round((2 + (7-tempo)*1.2)*10)/10)});
+    }
+  }
+  return feld;
+}
+function hundeWetten(idx){
+  if(imKnast()){ toast('Du sitzt im Knast!'); return; }
+  if(S.aktion){ toast('Du bist gerade unterwegs!'); return; }
+  if(rennen){ toast('Erst Konnys Wettrennen beenden!'); return; }
+  if(hundeRennen) return;
+  if(jetzt() < S.hundeRennenBereit){ toast('Die Hunde brauchen noch eine Pause!'); return; }
+  if(S.geld < hundEinsatz){ toast('Zu wenig Kohle für den Einsatz!'); return; }
+  S.geld -= hundEinsatz;
+  hundeRennen = {starter: hundeStarterfeld(), gewaehlt: idx, einsatz: hundEinsatz, ende: jetzt()+8000};
+  hrInterval = setInterval(()=>{
+    if(!hundeRennen) return;
+    let fertig = jetzt() >= hundeRennen.ende;
+    hundeRennen.starter.forEach(st=>{
+      st.pos += st.tempo*(0.7 + Math.random()*0.6);
+      if(st.pos >= 100) fertig = true;
+    });
+    hundeRennen.starter.forEach((st,i)=>{
+      const bEl = document.getElementById('hrBar'+i);
+      if(bEl) bEl.style.width = Math.min(100, st.pos)+'%';
+    });
+    if(fertig) hundeRennenEnde();
+  }, 300);
+  render(); speichern();
+}
+function hundeRennenEnde(){
+  clearInterval(hrInterval); hrInterval = null;
+  const hr = hundeRennen; hundeRennen = null;
+  S.hundeRennenBereit = jetzt() + 60000;
+  let sieger = 0;
+  hr.starter.forEach((st,i)=>{ if(st.pos > hr.starter[sieger].pos) sieger = i; });
+  const sg = hr.starter[sieger];
+  const b = $('hundeRennenBericht'); b.style.display = 'block';
+  if(sieger === hr.gewaehlt){
+    const gewinn = Math.round(hr.einsatz * sg.quote);
+    S.geld += gewinn; S.statistik.hundeWetten++;
+    xpGeben(5);
+    b.className = 'kampfbericht sieg';
+    b.innerHTML = `🏁 <b>${sg.emoji} ${sg.name} gewinnt!</b> Deine Wette zahlt <b>${euro(gewinn)}</b> (Quote ${String(sg.quote).replace('.',',')}×).`;
+    log(`Hunderennen gewonnen: ${sg.name} → netto +${euro(gewinn - hr.einsatz)}`, 'gut');
+    toast(`🏁 +${euro(gewinn)}`);
+  } else {
+    xpGeben(1);
+    b.className = 'kampfbericht niederlage';
+    b.innerHTML = `🏁 ${sg.emoji} <b>${sg.name}</b> schnappt sich die Wurst – du hattest auf ${hr.starter[hr.gewaehlt].name} gesetzt. <b>−${euro(hr.einsatz)}</b>`;
+    log(`Hunderennen verloren: −${euro(hr.einsatz)}`, 'schlecht');
+  }
+  render(); speichern();
+}
+
+/* ================= KAMPF ================= */
+const GEGNER = [
+  {emoji:'🥴', name:'Schnaps-Schorsch', atk:2, beute:[60,150]},
+  {emoji:'🧔', name:'Kalle vom Hauptbahnhof', atk:5, beute:[150,350]},
+  {emoji:'👵', name:'Taschen-Trude', atk:9, beute:[300,600]},
+  {emoji:'🦍', name:'Brecher-Bernd', atk:15, beute:[500,1000]},
+  {emoji:'🎩', name:'Der Baron vom Vorplatz', atk:24, beute:[900,1800]},
+];
+function kaempfen(i){
+  if(imKnast()){ toast('Du sitzt im Knast!'); return; }
+  if(jetzt() < S.kampfBereit){ toast('Du brauchst noch eine Verschnaufpause!'); return; }
+  if(S.aktion){ toast('Du bist gerade unterwegs!'); return; }
+  const g = GEGNER[i];
+  S.kampfBereit = jetzt()+30000;
+  const meins = gesamtAtk() + (S.feuerwerk?5:0) + gesamtDef()*0.5 + Math.random()*6;
+  const seins = g.atk + Math.random()*6;
+  const b = $('kampfBericht');
+  b.style.display = 'block';
+  const bierBonus = S.bier>0 ? ' Dein Flaschenmut hat geholfen!' : '';
+  if(S.bier>0) S.bier--;
+  if(S.feuerwerk) S.feuerwerk = false;
+  if(meins >= seins){
+    const beute = Math.round(zufall(g.beute[0], g.beute[1]) * prestigeFaktor() * wochenEff().kampfBeute);
+    const fl = zufall(2, 8);
+    S.geld += beute; S.flaschen += fl;
+    S.statistik.kaempfeGewonnen++;
+    missionFortschritt('kampf', 1);
+    xpGeben(10 + g.atk);
+    b.className = 'kampfbericht sieg';
+    b.innerHTML = `🏆 <b>SIEG gegen ${g.name}!</b><br>Du schnappst dir <b>${euro(beute)}</b> und <b>${fl} Flaschen</b> aus seinem Wagen.${bierBonus}`;
+    log(`Kampf gewonnen gegen ${g.name}: +${euro(beute)}, +${fl} Flaschen`, 'gut');
+    toast('🏆 Sieg!');
+  } else {
+    const verlust = Math.round(S.geld*0.10);
+    S.geld -= verlust;
+    S.statistik.kaempfeVerloren++;
+    xpGeben(3);
+    b.className = 'kampfbericht niederlage';
+    b.innerHTML = `🤕 <b>Niederlage gegen ${g.name}...</b><br>Er schüttelt dich aus: <b>-${euro(verlust)}</b>. Beim nächsten Mal klappt's!`;
+    log(`Kampf verloren gegen ${g.name}: -${euro(verlust)}`, 'schlecht');
+    toast('🤕 Aua...');
+  }
+  render(); speichern();
+}
+
+/* ================= RENDER ================= */
+function render(){
+  $('stGeld').textContent = euro(S.geld);
+  $('stFlaschen').textContent = S.flaschen;
+  $('stPromille').textContent = S.promille.toFixed(1).replace('.',',')+' ‰';
+  $('stKampf').textContent = gesamtAtk()+'/'+gesamtDef();
+  $('lvl').textContent = level();
+  $('rangName').textContent = rang();
+  const lvlXp = 40*Math.pow(level()-1,2), nextXp = 40*Math.pow(level(),2);
+  $('xpFill').style.width = Math.min(100, (S.xp-lvlXp)/(nextXp-lvlXp)*100)+'%';
+  $('wagenHint').textContent = S.wagen ? ' – dein Einkaufswagen bringt +60 %' : '';
+  const trendHoch = boersenFaktor() >= boersenFaktor(SLOT()-1);
+  $('pfandKurs').innerHTML = euro(pfandKurs())+' '+(trendHoch?'📈':'📉');
+  $('kioskWert').textContent = euro(Math.min(20, S.flaschen)*pfandKurs());
+  $('marktWert').textContent = euro(S.flaschen*pfandKurs());
+  $('marktMinuten').textContent = storyEff().marktMin;
+  const pfandGesperrt = S.flaschen<=0 || !!S.aktion || imKnast();
+  $('btnKiosk').disabled = pfandGesperrt;
+  $('btnMarkt').disabled = pfandGesperrt;
+
+  // Laufende Aktion
+  const box = $('aktionBox');
+  if(S.aktion){
+    box.style.display = 'block';
+    $('aktTitel').textContent = '⏳ '+S.aktion.label;
+    const rest = Math.max(0, S.aktion.ende-jetzt());
+    const h = Math.floor(rest/3600000), m = Math.floor(rest%3600000/60000), s = Math.floor(rest%60000/1000);
+    $('aktZeit').textContent = (h>0 ? h+':'+String(m).padStart(2,'0') : m)+':'+String(s).padStart(2,'0');
+    const ges = S.aktion.ende-S.aktion.start;
+    $('aktBar').style.width = Math.min(100,(ges-rest)/ges*100)+'%';
+    document.querySelectorAll('[data-sammeln],[data-betteln]').forEach(b=>b.disabled=true);
+  } else {
+    box.style.display = 'none';
+    document.querySelectorAll('[data-sammeln],[data-betteln]').forEach(b=>b.disabled=imKnast());
+  }
+
+  // Mülleimer-Cooldown
+  const mcd = S.muellBereit-jetzt();
+  $('btnMuell').disabled = mcd>0 || !!S.aktion || imKnast();
+  $('muellCd').textContent = mcd>0 ? Math.ceil(mcd/1000)+' Sek.' : 'bereit';
+
+  // Kampf-Cooldown
+  const kcd = S.kampfBereit-jetzt();
+  $('kampfCd').textContent = kcd>0 ? 'Verschnaufpause: noch '+Math.ceil(kcd/1000)+' Sek.' : '';
+
+  // Log
+  $('log').innerHTML = S.logs.map(l=>
+    `<div><span class="zeit">${l.z}</span><span class="${l.art||''}">${l.txt}</span></div>`
+  ).join('') || '<div>Noch nichts passiert. Ab auf die Straße!</div>';
+
+  // Shop
+  $('shopListe').innerHTML = SHOP.map(it=>{
+    const hat = it.hat && it.hat();
+    const preis = Math.round(it.preis * (1 - storyEff().rabatt));
+    return `<div class="item">
+      <div class="emoji">${it.emoji}</div>
+      <div class="info"><div class="name">${it.name}</div><div class="desc">${it.desc}</div></div>
+      ${hat ? '<div class="besitz">✔ Gekauft</div>'
+        : `<button class="kauf" onclick="kaufen('${it.id}')" ${S.geld<preis||imKnast()?'disabled':''}>${euro(preis)}</button>`}
+    </div>`;
+  }).join('');
+
+  // Hund
+  if(S.hund){
+    $('hundText').innerHTML = `<b>${S.hund}</b> passt auf dich auf. 🐕<br>Verteidigung +3, Hund-Angriff: <b>+${S.hundAtk}</b>`;
+    $('hundAktionen').innerHTML = `<button class="btn" onclick="hundTraining()" ${S.aktion?'disabled':''}><span>Beißtraining mit ${S.hund}</span><small>1,00 € · 1 Min.</small></button>`;
+  } else {
+    $('hundAktionen').innerHTML = '';
+  }
+
+  // Bildung
+  $('bildungListe').innerHTML = KURSE.map(k=>{
+    const stufe = S.bildung[k.feld];
+    const fertig = stufe >= k.max;
+    const preis = k.basisPreis*(stufe+1);
+    return `<div class="item">
+      <div class="emoji">🎓</div>
+      <div class="info">
+        <div class="name">${k.name} ${fertig?'(Meister!)':['I','II','III'][stufe]} <span style="font-weight:400;font-size:11px">– Stufe ${stufe}/${k.max}</span></div>
+        <div class="desc">${k.desc}</div>
+      </div>
+      ${fertig ? '<div class="besitz">✔ Meister</div>'
+        : `<button class="kauf" onclick="kursStarten('${k.id}')" ${S.geld<preis||S.aktion||imKnast()?'disabled':''}>${euro(preis)}<br>${k.sek} Sek.</button>`}
+    </div>`;
+  }).join('');
+
+  // Gegner
+  $('gegnerListe').innerHTML = GEGNER.map((g,i)=>{
+    const chance = Math.round(100 * (gesamtAtk()+gesamtDef()*0.5+3) / (gesamtAtk()+gesamtDef()*0.5+3 + g.atk+3));
+    return `<div class="gegner">
+      <div class="emoji">${g.emoji}</div>
+      <div class="info"><div class="name">${g.name}</div>
+      <div class="werte">Stärke ${g.atk} · Beute bis ${euro(g.beute[1])} · Siegchance ~${chance} %</div></div>
+      <button class="kauf" onclick="kaempfen(${i})" ${jetzt()<S.kampfBereit||S.aktion||imKnast()?'disabled':''}>Angreifen</button>
+    </div>`;
+  }).join('');
+  $('gegnerListe').innerHTML += `<div class="gegner">
+    <div class="emoji">😤</div>
+    <div class="info"><div class="name">Konny Konkurrenz (Rivale)</div>
+    <div class="werte">Stärke ${2+konnyLevel()*2} · Beute ~${euro(150+konnyLevel()*30)} · Sieg = +1 Respekt</div></div>
+    <button class="kauf" onclick="kaempfenKonny()" ${jetzt()<S.kampfBereit||S.aktion||imKnast()?'disabled':''}>Angreifen</button>
+  </div>`;
+  const bossFrei = level() >= BOSS.minLvl;
+  const bosscd = S.bossBereit - jetzt();
+  $('gegnerListe').innerHTML += `<div class="gegner" style="${bossFrei?'':'opacity:.55'}">
+    <div class="emoji">${BOSS.emoji}</div>
+    <div class="info"><div class="name">☠️ BOSS: ${BOSS.name}</div>
+    <div class="werte">${bossFrei ? `Stärke ${BOSS.atk} · Beute bis 50,00 € + 30 Flaschen · alle 5 Min.` : `🔒 ab Level ${BOSS.minLvl}`}</div></div>
+    <button class="kauf" onclick="kampfBoss()" ${!bossFrei||bosscd>0||S.aktion||imKnast()?'disabled':''}>${bosscd>0?Math.ceil(bosscd/1000)+' s':'Angreifen'}</button>
+  </div>`;
+
+  // Knast
+  const kn = S.knastBis - jetzt();
+  $('knastBox').style.display = kn>0 ? 'block' : 'none';
+  if(kn>0) $('knastZeit').textContent = Math.ceil(kn/1000)+' Sek. bis zur Entlassung';
+
+  // Klauen
+  const klcd = S.klauBereit - jetzt();
+  $('btnKlau').disabled = klcd>0 || !!S.aktion || kn>0;
+  $('klauCd').textContent = kn>0 ? 'im Knast...' : (klcd>0 ? Math.ceil(klcd/1000)+' Sek.' : 'bereit');
+  $('fahndungInfo').innerHTML = S.fahndung>0 ? `<br>👮 Fahndung: <b>${'★'.repeat(S.fahndung)}${'☆'.repeat(5-S.fahndung)}</b> (+${S.fahndung*4} % Risiko, +${S.fahndung*15} Sek. Knast, aber +${S.fahndung*10} % Hehler-Preise)` : '';
+  $('btnSchmier').disabled = S.fahndung<=0 || S.geld<500 || imKnast();
+
+  // Tagesration
+  const heuteGeholt = S.daily.last === heuteStr();
+  $('btnDaily').disabled = heuteGeholt || imKnast();
+  $('dailyStreak').textContent = heuteGeholt ? 'morgen wieder' : 'Serie: Tag '+(S.daily.streak+1);
+  $('dailyText').innerHTML = heuteGeholt
+    ? `Heute schon abgeholt (Serie: <b>Tag ${S.daily.streak}</b> 🔥). Komm morgen wieder, sonst reißt die Serie!`
+    : `Einmal am Tag gibt's was von Achmed. Je länger deine Serie, desto fetter die Ration (max. Tag 7).`;
+
+  // Crew
+  $('crewRate').innerHTML = kumpelRate()>0 ? `Aktuell: <b>${kumpelRate()} Flaschen/Min.</b>` : '';
+  $('crewListe').innerHTML = KUMPELS.filter(k=>!k.story || S.kumpels.includes(k.id)).map(k=>{
+    const hat = S.kumpels.includes(k.id);
+    return `<div class="item">
+      <div class="emoji">${k.emoji}</div>
+      <div class="info"><div class="name">${k.name}</div><div class="desc">${k.desc}</div></div>
+      ${hat ? '<div class="besitz">✔ Crew</div>' : `<button class="kauf" onclick="kumpelAnheuern('${k.id}')" ${S.geld<k.preis||imKnast()?'disabled':''}>${euro(k.preis)}</button>`}
+    </div>`;
+  }).join('');
+
+  // Sperrmüll
+  const sp = sperrBis - jetzt();
+  $('sperrCard').style.display = sp>0 ? 'block' : 'none';
+  if(sp>0) $('sperrZeit').textContent = Math.ceil(sp/1000);
+
+  // Gebiete
+  $('gebietListe').innerHTML = GEBIETE.map(g=>{
+    const frei = S.gebiete.includes(g.id);
+    const aktiv = S.gebiet === g.id;
+    let sub;
+    if(frei) sub = `Ausbeute ×${g.mult}`;
+    else if(level() < g.minLvl) sub = `🔒 ab Level ${g.minLvl}`;
+    else sub = `🔒 ${euro(g.preis)}`;
+    return `<button class="gebiet ${aktiv?'aktiv':''} ${frei?'':'zu'}" onclick="gebietKlick('${g.id}')">
+      <span>${g.emoji} ${g.name}${aktiv?' ✓':''}</span><small>${sub}</small></button>`;
+  }).join('');
+
+  // Missionen
+  $('missionListe').innerHTML = (S.missionen||[]).map((m,i)=>{
+    const fertig = m.fortschritt >= m.ziel;
+    const anzeige = m.typ==='betteln' ? `${euro(m.fortschritt)} / ${euro(m.ziel)}` : `${m.fortschritt} / ${m.ziel}`;
+    return `<div class="item">
+      <div class="emoji">${fertig?'✅':'📋'}</div>
+      <div class="info">
+        <div class="name">${m.text}</div>
+        <div class="desc">${anzeige} · Belohnung: ${euro(m.belG)} + ${m.belXp} XP</div>
+        <div class="mbar"><div style="width:${Math.min(100, m.fortschritt/m.ziel*100)}%"></div></div>
+      </div>
+      <button class="kauf" onclick="missionAbholen(${i})" ${fertig&&!imKnast()?'':'disabled'}>${fertig?'Abholen!':'Läuft...'}</button>
+    </div>`;
+  }).join('');
+
+  // Hütchenspiel
+  $('einsatzListe').innerHTML = RICK_EINSAETZE.map(e=>
+    `<button class="chip ${rickEinsatz===e?'aktiv':''}" onclick="rickEinsatzSetzen(${e})">${euro(e)}</button>`).join('');
+  $('becherListe').innerHTML = [0,1,2].map(i=>
+    `<button class="becher-btn" onclick="rickSpielen(${i})" ${S.geld<rickEinsatz||S.aktion||imKnast()?'disabled':''} aria-label="Becher ${i+1}">🥤</button>`).join('');
+
+  // Erfolge
+  $('erfolgZaehler').textContent = `${S.erfolge.length} von ${ERFOLGE.length}`;
+  $('erfolgListe').innerHTML = ERFOLGE.map(e=>{
+    const hat = S.erfolge.includes(e.id);
+    return `<div class="item" style="${hat?'':'opacity:.55'}">
+      <div class="emoji">${hat?'🏅':'🔒'}</div>
+      <div class="info"><div class="name">${e.name}</div><div class="desc">${e.desc} · ${euro(e.g)} + ${e.xp} XP</div></div>
+      ${hat?'<div class="besitz">✔</div>':''}
+    </div>`;
+  }).join('');
+
+  // Festival
+  const we = festivalOffen();
+  $('btnFestival').disabled = !we || !!S.aktion || imKnast();
+  $('festText').innerHTML = we
+    ? 'Das große Festival am Stadtrand läuft! 🎉 24 Stunden lang Becher, Dosen und verlorene Geldbörsen einsammeln – die fetteste Tour im Spiel. Das Spiel darf dabei geschlossen sein, die Beute wartet auf dich.'
+    : '🔒 Das Festivalgelände ist gerade dicht. Geöffnet: <b>Sa + So</b> (im Sommer auch freitags, in der Stadtfestwoche täglich!). Komm wieder – dann gibt\'s die fetteste Sammeltour im Spiel: 24 Stunden, tausende Flaschen, Trödel und Kronkorken garantiert.';
+
+  // Stadt & Tag/Nacht
+  const evH = ereignis();
+  $('stadtInfo').innerHTML = `📍 ${stadtName()}${S.stadt?` · Prestige +${S.stadt*10} %`:''} · ${SAISON_INFO[saison()].emoji} ${SAISON_INFO[saison()].name}${evH?` · ${evH.emoji} ${evH.name}!`:''} · ${istNacht()?'🌙 Nacht':'☀️ Tag'}${S.fahndung>0?` · 👮 ${'★'.repeat(S.fahndung)}`:''}`;
+
+  // Weitwurf
+  const wcd = S.wurfBereit - jetzt();
+  $('btnWurf').disabled = wcd>0 || S.flaschen<1 || !!S.aktion || imKnast();
+  $('wurfCd').textContent = wcd>0 ? Math.ceil(wcd/1000)+' Sek.' : (S.flaschen<1 ? 'keine Flasche' : 'bereit · 1 🍾');
+
+  // Tonnen-Combo
+  $('comboInfo').innerHTML = S.tonnenCombo>=2 ? ` <b>🔥 Combo: ${S.tonnenCombo}</b> – alle 5 Treffer gibt's Bonus!` : '';
+
+  // Wagen-Tuning
+  if(!S.wagen){
+    $('tuningText').textContent = 'Du brauchst erst einen Einkaufswagen aus dem Kiosk.';
+    $('btnTuning').disabled = true; $('tuningPreis').textContent = '–';
+  } else if(S.wagenStufe >= 3){
+    $('tuningText').innerHTML = 'Maximal ausgebaut: Stufe <b>3/3</b>. Dein Wagen ist eine Legende der Straße.';
+    $('btnTuning').disabled = true; $('tuningPreis').textContent = 'max.';
+  } else {
+    $('tuningText').innerHTML = `Aktuell Stufe <b>${S.wagenStufe}/3</b>. Jede Stufe bringt +20 % Sammelausbeute.`;
+    $('btnTuning').disabled = S.geld < TUNING_PREISE[S.wagenStufe] || imKnast();
+    $('tuningPreis').textContent = euro(TUNING_PREISE[S.wagenStufe]);
+  }
+
+  // Trödel
+  const tro = TROEDEL.filter(t=>(S.troedel[t.id]||0)>0);
+  $('troedelListe').innerHTML = tro.length
+    ? tro.map(t=>`<div class="item"><div class="emoji">${t.emoji}</div><div class="info"><div class="name">${t.name} ×${S.troedel[t.id]}</div><div class="desc">${euro(t.wert)} pro Stück</div></div></div>`).join('')
+    : '<div class="item"><div class="info"><div class="desc">Noch nichts gefunden – ab in die Tonnen!</div></div></div>';
+  const troWert = TROEDEL.reduce((s,t)=>s+(S.troedel[t.id]||0)*t.wert, 0);
+  $('troedelWert').textContent = euro(troWert);
+  $('btnTroedel').disabled = troWert <= 0 || imKnast();
+
+  // Sparkasse
+  $('bankStand').textContent = euro(S.bank);
+  $('bankAbhebenWert').textContent = euro(S.bank);
+
+  // Titel
+  $('titelListe').innerHTML = TITEL.map(t=>{
+    const frei = titelFrei(t);
+    const aktiv = S.titel === t.id;
+    return `<div class="item" style="${frei?'':'opacity:.5'}">
+      <div class="emoji">${aktiv?'👑':'🎖️'}</div>
+      <div class="info"><div class="name">${t.name}</div><div class="desc">${t.bonus}${frei?'':' · 🔒 Erfolg fehlt noch'}</div></div>
+      <button class="kauf" onclick="titelWaehlen('${t.id}')" ${frei?'':'disabled'}>${aktiv?'Ablegen':'Anlegen'}</button>
+    </div>`;
+  }).join('');
+
+  // Kronkorken
+  $('korkenZaehler').innerHTML = `<b>${S.korken.length}/${KORKEN.length}</b>`;
+  $('korkenGrid').innerHTML = KORKEN.map(k=>`<div class="korken ${S.korken.includes(k.id)?'':'fehlt'}">${k.emoji}</div>`).join('');
+
+  // Umzug
+  $('umzugText').innerHTML = `Du lebst in <b>${stadtName()}</b>${S.stadt?` (Prestige-Bonus: +${S.stadt*10} %)`:''}. Ab <b>Level 12</b> kannst du weiterziehen: Neustart, aber dauerhaft +10 % auf alle Einnahmen pro Stadt. Erfolge, Korken, Titel und Statistik bleiben erhalten.`;
+  $('btnUmzug').disabled = level() < 12 || imKnast();
+
+  // Straßengeschichte
+  {
+    const k = STORY[S.story.kapitel-1];
+    const bar = $('storyBarWrap'), btn = $('btnStory');
+    if(!k){
+      $('storyText').innerHTML = 'Alle Kapitel erlebt. Die Straße erzählt sich jetzt <b>deine</b> Geschichte, Pfandkönig. 👑';
+      bar.style.display = 'none'; btn.style.display = 'none';
+    } else if(!k.gate()){
+      $('storyText').innerHTML = `<b>Kapitel ${S.story.kapitel}/${STORY.length}: „${k.name}"</b><br>🔒 ${k.gateText}`;
+      bar.style.display = 'none'; btn.style.display = 'none';
+    } else {
+      const s = k.schritte[S.story.schritt];
+      const kopf = `<b>Kapitel ${S.story.kapitel}/${STORY.length}: „${k.name}"</b>`;
+      if(S.story.phase === 'neu'){
+        $('storyText').innerHTML = kopf + '<br>Es gibt Neuigkeiten auf der Straße...';
+        bar.style.display = 'none';
+        btn.style.display = 'flex'; $('btnStoryLabel').textContent = 'Zuhören';
+      } else {
+        const menge = s.ziel[1];
+        const f = Math.min(menge, Math.max(0, storyFortschritt()));
+        const anz = s.ziel[0]==='geld' ? `${euro(f)} / ${euro(menge)}` : `${f} / ${menge}`;
+        $('storyText').innerHTML = `${kopf}<br><b>Auftrag:</b> ${s.auftrag} · ${anz}`;
+        bar.style.display = 'block';
+        $('storyBar').style.width = (f/menge*100)+'%';
+        if(f >= menge){ btn.style.display = 'flex'; $('btnStoryLabel').textContent = 'Weiter erzählen ▸'; }
+        else btn.style.display = 'none';
+      }
+    }
+  }
+
+  // Tagebuch
+  {
+    let tb = '';
+    const fertigK = Math.min(S.story.kapitel-1, STORY.length);
+    for(let i=0; i<fertigK; i++) tb += `✔ <b>Kapitel ${i+1}: „${STORY[i].name}"</b> – ${STORY[i].zus}<br>`;
+    if(!tb) tb = 'Noch kein Kapitel abgeschlossen. Deine Geschichte beginnt im Straßen-Tab! 📖<br>';
+    const entTexte = S.story.entscheidungen.map(id=>ENTSCHEIDUNGS_INFO[id]).filter(Boolean);
+    if(entTexte.length) tb += `<br><b>Deine Entscheidungen:</b><br>• ${entTexte.join('<br>• ')}`;
+    $('tagebuch').innerHTML = tb;
+  }
+
+  // Kalender
+  {
+    const evK = ereignis();
+    const nE = naechstesEreignis();
+    let kt = `Saison: <b>${SAISON_INFO[saison()].emoji} ${SAISON_INFO[saison()].name}</b> – ${SAISON_INFO[saison()].boni}<br><br><b>Ereigniswochen:</b><br>`;
+    kt += EREIGNIS_KAL.map(e=>`${evK && evK.id===e.id ? '🔴 <b>JETZT:</b> ' : ''}${e.emoji} ${e.name} (${e.fenster}) – ${e.boni}`).join('<br>');
+    if(nE) kt += `<br><br>Nächstes Ereignis: <b>${nE.ev.emoji} ${nE.ev.name}</b> in ${nE.tage} Tag${nE.tage===1?'':'en'}.`;
+    $('kalender').innerHTML = kt;
+  }
+
+  // Saison-Korken
+  $('saisonKorkenZaehler').innerHTML = `<b>${S.saisonKorken.length}/${EREIGNIS_KAL.length}</b>`;
+  $('saisonKorkenGrid').innerHTML = EREIGNIS_KAL.map(e=>`<div class="korken ${S.saisonKorken.includes('sk_'+e.id)?'':'fehlt'}">${e.emoji}</div>`).join('');
+
+  // Konny
+  {
+    const r = S.konny.respekt;
+    const naechste = RESPEKT_STUFEN.find(st=>r < st.ab);
+    $('konnyText').innerHTML = `Dein Rivale – Level <b>${konnyLevel()}</b> (behauptet er). Respekt: <b>${r}/100</b>${naechste ? `<br>Nächste Stufe (${naechste.ab}): ${naechste.text}` : '<br>👑 Maximaler Respekt – Konny erzählt allen, ihr wärt „schon immer beste Freunde".'}`;
+    $('respektBar').style.width = Math.min(100, r)+'%';
+    const rui = $('rennenUI');
+    if(rennen){
+      if(!document.getElementById('btnTipp')){
+        rui.innerHTML = `
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:13px;margin-bottom:4px">DU: <b id="rennDu">0</b> 🍾</div>
+          <div class="mbar"><div id="rennDuBar" style="background:var(--pfand-dunkel)"></div></div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:13px;margin:8px 0 4px">KONNY: <b id="rennKo">0</b> 🍾</div>
+          <div class="mbar"><div id="rennKoBar" style="background:var(--rot)"></div></div>
+          <button class="btn gruen" id="btnTipp" onclick="rennenTipp()" style="margin-top:12px;padding:20px 10px;font-size:18px;justify-content:center"><span>SAMMELN! 🍾</span></button>
+          <div class="hinweis">Noch <span id="rennZeit">3:00</span> · Leertaste geht auch!</div>`;
+      }
+      const mx = Math.max(rennen.du, Math.floor(rennen.konny), 1);
+      $('rennDu').textContent = rennen.du;
+      $('rennKo').textContent = Math.floor(rennen.konny);
+      $('rennDuBar').style.width = (rennen.du/mx*100)+'%';
+      $('rennKoBar').style.width = (Math.floor(rennen.konny)/mx*100)+'%';
+      const rrest = Math.max(0, rennen.ende - jetzt());
+      $('rennZeit').textContent = Math.floor(rrest/60000)+':'+String(Math.floor(rrest%60000/1000)).padStart(2,'0');
+    } else {
+      const rcd = S.konny.rennenBereit - jetzt();
+      rui.innerHTML = `<button class="btn rot" onclick="rennenStarten()" ${rcd>0||S.aktion||imKnast()?'disabled':''}><span>🏁 Sammelwettrennen starten</span><small>${rcd>0 ? Math.ceil(rcd/1000)+' Sek.' : 'Einsatz 2 € · 3 Min.'}</small></button>`;
+    }
+  }
+
+  // Schwarzmarkt
+  {
+    const mi = marktInfo();
+    if(!mi.aktiv){
+      $('smText').innerHTML = `Zwischen den Containern hinterm Bahnhof: niemand da.<br>Nächster Besuch in ca. <b>${mi.minuten} Min.</b>`;
+      $('smInhalt').innerHTML = '';
+    } else {
+      const h = mi.h, g = marktGesuch(mi.zyklus, mi.h);
+      const dealDone = S.markt.deal === mi.zyklus;
+      const kann = g.typ==='troedel' ? (S.troedel[g.t.id]||0) >= g.menge : S.flaschen >= g.menge;
+      const gesuchTxt = g.typ==='troedel'
+        ? `${g.menge}× ${g.t.emoji} ${g.t.name} → <b>${euro(g.preis)}</b>`
+        : `${g.menge} Flaschen pauschal → <b>${euro(g.preis)}</b>`;
+      const u = h.unikat, hatU = S.markt.unikate.includes(u.id);
+      $('smText').innerHTML = `${h.emoji} <b>${h.name}</b> ist da – noch ca. <b>${mi.restMin} Min.</b> „Frag nicht, wofür."`;
+      $('smInhalt').innerHTML = `
+        <div class="item"><div class="emoji">🤝</div>
+          <div class="info"><div class="name">Gesuch: ${gesuchTxt}</div><div class="desc">${dealDone ? 'Heute schon gehandelt – er kommt wieder.' : (kann ? 'Du hast die Ware dabei!' : 'Dir fehlt die Ware.')}</div></div>
+          <button class="kauf" onclick="gesuchErfuellen()" ${dealDone||!kann||imKnast()?'disabled':''}>Deal!</button></div>
+        <div class="item" style="background:rgba(224,127,46,.12);border:2px solid var(--warn);border-radius:6px;padding:10px 8px;margin:6px 0">
+          <div class="emoji">${u.emoji}</div>
+          <div class="info"><div class="name">UNIKAT: ${u.name}</div><div class="desc">${u.desc}</div></div>
+          ${hatU ? '<div class="besitz">✔ Deins</div>' : `<button class="kauf" onclick="unikatKaufen()" ${S.geld<u.preis||imKnast()?'disabled':''}>${euro(u.preis)}</button>`}</div>
+        <div class="item"><div class="emoji">🍲</div>
+          <div class="info"><div class="name">Warme Suppe</div><div class="desc">Senkt den Pegel sofort um 0,5 ‰.</div></div>
+          <button class="kauf" onclick="suppeKaufen()" ${S.geld<300||imKnast()?'disabled':''}>3,00 €</button></div>
+        <div class="item"><div class="emoji">🧨</div>
+          <div class="info"><div class="name">Feuerwerkskörper</div><div class="desc">Nächster Kampf: +5 Angriff.</div></div>
+          <button class="kauf" onclick="feuerwerkKaufen()" ${S.geld<500||S.feuerwerk||imKnast()?'disabled':''}>${S.feuerwerk?'aktiv 🧨':'5,00 €'}</button></div>`;
+    }
+  }
+
+  // Wochenwette
+  {
+    const wm = wochenMod();
+    $('wochenText').innerHTML = `Diese Woche gilt: <b>${wm.emoji} ${wm.name}</b> – ${wm.desc}<br>Neustart in <b>${wocheRestStunden()} Std.</b>`;
+    $('wochenZiele').innerHTML = (S.woche.ziele||[]).map((z,i)=>{
+      const f = wochenFortschritt(z);
+      return `<div class="item">
+        <div class="emoji">${z.belohnt?'✅':'🏆'}</div>
+        <div class="info"><div class="name">${z.text}</div>
+          <div class="desc">${f} / ${z.ziel} · Belohnung: ${euro(300+level()*80)}</div>
+          <div class="mbar"><div style="width:${Math.min(100, f/z.ziel*100)}%"></div></div></div>
+        <button class="kauf" onclick="wochenZielAbholen(${i})" ${z.belohnt||f<z.ziel||imKnast()?'disabled':''}>${z.belohnt?'✔':'Abholen'}</button>
+      </div>`;
+    }).join('') + (S.woche.kiste ? '<div class="hinweis" style="color:#4a3a22">🎁 Wochenkiste abgeholt – nächsten Montag geht es weiter!</div>' : '');
+  }
+
+  // Hundestaffel
+  {
+    let sl = HUNDE.map(h=>{
+      const hat = S.hunde.includes(h.id);
+      if(!hat){
+        if(h.id === 'kalle') return '';
+        return `<div class="item"><div class="emoji">${h.emoji}</div>
+          <div class="info"><div class="name">${h.name}</div><div class="desc">${h.desc} · +1 Verteidigung</div></div>
+          <button class="kauf" onclick="hundAdoptieren('${h.id}')" ${S.geld<h.preis||!S.hund||imKnast()?'disabled':''}>${euro(h.preis)}</button></div>`;
+      }
+      const chips = Object.keys(ROLLEN).map(r=>{
+        const aktiv = S.hundRollen[r] === h.id;
+        return `<button class="chip ${aktiv?'aktiv':''}" onclick="rolleZuweisen('${r}','${h.id}')">${ROLLEN[r].emoji} ${ROLLEN[r].name}</button>`;
+      }).join('');
+      return `<div class="item"><div class="emoji">${h.emoji}</div>
+        <div class="info"><div class="name">${h.name}</div>
+        <div class="einsaetze" style="margin:6px 0 0">${chips}</div></div></div>`;
+    }).join('');
+    if(S.hunde.length) sl += '<div class="hinweis" style="text-align:left">🛡️ Wache: −8 % Klau-Risiko, wehrt Razzien ab · 👃 Spürnase: +1 Tonnen-Flasche · 🏁 Rennhund: läuft im Rennen mit</div>';
+    $('staffelListe').innerHTML = sl;
+  }
+
+  // Hunderennen
+  {
+    $('hundEinsatzListe').innerHTML = RICK_EINSAETZE.map(e=>
+      `<button class="chip ${hundEinsatz===e?'aktiv':''}" onclick="hundEinsatzSetzen(${e})">${euro(e)}</button>`).join('');
+    const hrui = $('hundeRennenUI');
+    if(hundeRennen){
+      if(!document.getElementById('hrBar0')){
+        hrui.innerHTML = hundeRennen.starter.map((st,i)=>
+          `<div style="font-family:'IBM Plex Mono',monospace;font-size:12px;margin:6px 0 2px">${st.emoji} ${st.name}${i===hundeRennen.gewaehlt?' ⭐ (deine Wette)':''}</div>
+           <div class="mbar"><div id="hrBar${i}" style="background:${i===hundeRennen.gewaehlt?'var(--pfand-dunkel)':'var(--karton-dunkel)'}"></div></div>`).join('');
+      }
+    } else {
+      const hcd = S.hundeRennenBereit - jetzt();
+      hrui.innerHTML = hundeStarterfeld().map((st,i)=>
+        `<div class="item"><div class="emoji">${st.emoji}</div>
+          <div class="info"><div class="name">${st.name}</div><div class="desc">Quote ${String(st.quote).replace('.',',')}×</div></div>
+          <button class="kauf" onclick="hundeWetten(${i})" ${hcd>0||S.aktion||imKnast()||rennen?'disabled':''}>${hcd>0?Math.ceil(hcd/1000)+' s':'Wetten'}</button></div>`).join('');
+    }
+  }
+
+  // Akte
+  $('akte').innerHTML = `
+    <b>Rang:</b> ${rang()} (Level ${level()}, ${S.xp} XP)<br>
+    <b>Flaschen gesammelt (gesamt):</b> ${S.statistik.flaschenGesamt}<br>
+    <b>Erbettelt (gesamt):</b> ${euro(S.statistik.erbettelt)}<br>
+    <b>Kämpfe:</b> ${S.statistik.kaempfeGewonnen} gewonnen, ${S.statistik.kaempfeVerloren} verloren<br>
+    <b>Klau-Touren:</b> ${S.statistik.klauErfolge} geglückt, ${S.statistik.knastBesuche}× Knast<br>
+    <b>Boss-Siege:</b> ${S.statistik.bossSiege} · <b>Sperrmüll-Funde:</b> ${S.statistik.sperrmuellFunde}<br>
+    <b>Sparbuch:</b> ${euro(S.bank)} · <b>Kronkorken:</b> ${S.korken.length}/${KORKEN.length} · <b>Volltreffer:</b> ${S.statistik.wurfPerfekt}<br>
+    <b>Stadt:</b> ${stadtName()} (Prestige ${S.stadt})<br>
+    <b>Crew:</b> ${S.kumpels.length ? KUMPELS.filter(k=>S.kumpels.includes(k.id)).map(k=>k.emoji+' '+k.name).join(', ') : 'noch alleine unterwegs'}<br>
+    <b>Ausrüstung:</b> ${[S.wagen&&'Einkaufswagen 🛒',S.mantel&&'Armeemantel 🧥',S.schlafsack&&'Schlafsack 🛏️',S.hund&&('Hund '+S.hund+' 🐕')].filter(Boolean).join(', ')||'nix außer Stolz'}
+    ${speicherOK?'':'<br><i style="color:#a4402e">⚠️ Speichern nicht verfügbar – Fortschritt geht beim Schließen verloren.</i>'}
+  `;
+}
+
+function hundTraining(){
+  if(S.geld<100){ toast('Zu wenig Kohle fürs Training!'); return; }
+  const ok = aktionStarten('training', `Beißtraining mit ${S.hund}`, 60, {});
+  if(ok){ S.geld -= 100; render(); speichern(); }
+}
+
+/* ================= GAME-TICK ================= */
+let letzterTick = jetzt();
+let warImKnast = false;
+setInterval(()=>{
+  const nun = jetzt();
+  // Promille-Abbau
+  const minuten = (nun-letzterTick)/60000;
+  const rate = S.schlafsack ? 0.16 : 0.08;
+  if(S.promille>0) S.promille = Math.max(0, S.promille - rate*minuten);
+  letzterTick = nun;
+  // Crew sammelt passiv
+  if(kumpelRate() > 0){
+    S.kumpelRest = (S.kumpelRest||0) + kumpelRate()*minuten;
+    if(S.kumpelRest >= 1){
+      const n = Math.floor(S.kumpelRest); S.kumpelRest -= n;
+      S.flaschen += n; S.statistik.flaschenGesamt += n;
+      missionFortschritt('sammeln', n);
+    }
+  }
+  // Knast-Entlassung
+  if(warImKnast && nun >= S.knastBis){
+    warImKnast = false;
+    log('🔓 Entlassen! Ab zurück auf die Straße.', 'gut');
+    toast('🔓 Du bist wieder frei!');
+  }
+  if(nun < S.knastBis) warImKnast = true;
+  // Sperrmüll-Alarm
+  if(sperrBis === 0 && nun >= sperrNaechster){
+    if(nun - (S.konny.letztesRennen||nun) > 86400000 && Math.random() < 0.3){
+      log('😤 Konny war schneller am Sperrmüll! „Immer VOR dir!" Fordere ihn endlich mal zum Rennen!', 'schlecht');
+      sperrNaechster = nun + sperrDelay()*1000;
+    } else {
+      sperrBis = nun + 45000;
+      toast('🚨 Sperrmüll entdeckt! Schnell zum Straße-Tab!');
+    }
+  }
+  if(sperrBis > 0 && nun > sperrBis){
+    sperrBis = 0; sperrNaechster = nun + sperrDelay()*1000;
+  }
+  zinsen();
+  // Hugo die Taube
+  if(S.markt.unikate.includes('hugo') && nun - (S.hugoLetzte||0) > 3600000){
+    S.hugoLetzte = nun;
+    const nH = zufall(1,3);
+    S.flaschen += nH; S.statistik.flaschenGesamt += nH;
+    log(`🐦 Hugo landet auf deiner Schulter – mit <b>${nH} Flasche${nH>1?'n':''}</b> im Schnabel!`, 'gut');
+  }
+  // Wettrennen-Simulation
+  if(rennen){
+    rennen.konny += 5.5 + Math.random()*3 + (rennen.konny < rennen.du*0.9 ? 2 : 0);
+    if(nun >= rennen.ende) rennenEnde();
+  }
+  // Konny lästert
+  if(nun - (S.konny.letzteNachricht||0) > 1800000 && Math.random() < 0.004){
+    S.konny.letzteNachricht = nun;
+    log(`😤 Konny: „${konnySpruch()}"`);
+  }
+  // Schwarzmarkt-Ankündigung
+  const miT = marktInfo();
+  if(miT.aktiv && marktAngekuendigt !== miT.zyklus){
+    marktAngekuendigt = miT.zyklus;
+    toast(`${miT.h.emoji} ${miT.h.name} ist am Schwarzmarkt aufgetaucht...`);
+  }
+  if(S.woche.nr !== wocheNr()){ wocheStarten(); speichern(); }
+  // Fahndung: Zerfall + Razzia
+  if(S.fahndung > 0 && nun - (S.fahndungTick||0) > 1800000){
+    S.fahndungTick = nun;
+    S.fahndung--;
+    log('👮 Die Luft ist etwas reiner geworden. (−1 Fahndungsstern)');
+  }
+  if(S.fahndung >= 3 && nun >= (S.razziaBereit||0) && Math.random() < 0.003){
+    S.razziaBereit = nun + 300000;
+    S.statistik.razzien++;
+    if(Math.random() < hundEff().razziaAbwehr){
+      log('🚨 RAZZIA! Aber dein Hund schlägt rechtzeitig an – du entwischst durch den Hinterhof!', 'gut');
+      toast('🚨 Razzia – entkommen!');
+    } else {
+      const vR = Math.round(S.geld*0.10);
+      S.geld -= vR;
+      log(`🚨 RAZZIA am Schlafplatz! Die Beamten „konfiszieren" <b>${euro(vR)}</b>.`, 'schlecht');
+      toast('🚨 Razzia!');
+    }
+  }
+  // Aktion fertig?
+  if(S.aktion && nun >= S.aktion.ende){
+    const a = S.aktion; S.aktion = null;
+    aktionAbschliessen(a);
+    speichern();
+  }
+  pruefeErfolge();
+  render();
+}, 1000);
+
+/* ================= EVENTS ================= */
+document.querySelectorAll('[data-sammeln]').forEach(b=>{
+  b.addEventListener('click',()=>{
+    const sek = +b.dataset.sammeln;
+    aktionStarten('sammeln', b.querySelector('span').textContent, sek, {sek});
+  });
+});
+document.querySelectorAll('[data-betteln]').forEach(b=>{
+  b.addEventListener('click',()=>{
+    const sek = +b.dataset.betteln;
+    aktionStarten('betteln', b.querySelector('span').textContent, sek, {sek});
+  });
+});
+$('btnMuell').addEventListener('click', muell);
+$('btnReset').addEventListener('click', ()=>{
+  bestaetigen('💀 Neues Leben anfangen?',
+    'Wirklich alles auf null? Dein <b>kompletter Fortschritt</b> – inklusive Prestige-Städte, Erfolge und Kronkorken – ist dann unwiderruflich weg!',
+    'Alles löschen',
+    async ()=>{
+      S = NEU();
+      while(S.missionen.length < 3) S.missionen.push(neueMission());
+      log('Neues Leben, neues Glück. Willkommen auf der Straße!');
+      await speichern(); render();
+    });
+});
+document.addEventListener('keydown', e=>{
+  if(rennen && (e.code === 'Space' || e.key === ' ')){ e.preventDefault(); rennenTipp(); }
+});
+$('modal').addEventListener('click', e=>{
+  if(e.target.id !== 'modal') return;
+  if(modalModus === 'entscheidung') return;
+  if(modalModus === 'dialog'){ dialogQueue = []; naechsterDialog(); return; }
+  $('modal').style.display = 'none';
+});
+document.querySelectorAll('nav button').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    $('tab-'+b.dataset.tab).classList.add('active');
+  });
+});
+
+/* ================= START ================= */
+(async ()=>{
+  await laden();
+  while(S.missionen.length < 3) S.missionen.push(neueMission());
+  zinsen();
+  const sz = saison();
+  if(!S.saisonenGespielt.includes(sz)) S.saisonenGespielt.push(sz);
+  if(!S.konny.letztesRennen) S.konny.letztesRennen = jetzt();
+  if(S.markt.unikate.includes('hugo') && S.hugoLetzte){
+    const stdH = Math.min(8, Math.floor((jetzt()-S.hugoLetzte)/3600000));
+    if(stdH > 0){
+      const nH = stdH*2;
+      S.flaschen += nH; S.statistik.flaschenGesamt += nH;
+      S.hugoLetzte = jetzt();
+      log(`🐦 Hugo hat in deiner Abwesenheit <b>${nH} Flaschen</b> angeschleppt!`, 'gut');
+    }
+  }
+  if(S.woche.nr !== wocheNr()) wocheStarten();
+  if(!hatteSave) setTimeout(storyWeiter, 800);
+  // Crew hat offline gesammelt (max. 8 Stunden)
+  if(S.kumpels.length && S.zuletzt){
+    const wegMin = Math.min(480, (jetzt()-S.zuletzt)/60000);
+    if(wegMin >= 1){
+      const n = Math.floor(kumpelRate()*wegMin);
+      if(n > 0){
+        S.flaschen += n; S.statistik.flaschenGesamt += n;
+        missionFortschritt('sammeln', n);
+        log(`👥 Deine Crew hat in deiner Abwesenheit <b>${n} Flaschen</b> gesammelt!`, 'gut');
+      }
+    }
+  }
+  // Offline-Fortschritt: Aktion während Abwesenheit fertig geworden?
+  if(S.aktion && jetzt() >= S.aktion.ende){
+    const a = S.aktion; S.aktion = null;
+    aktionAbschliessen(a);
+    log('(Während du weg warst abgeschlossen)');
+  }
+  if(S.logs.length===0){
+    log('Willkommen auf der Straße! Sammel Flaschen, verdien Kohle und arbeite dich hoch zum Pfandkönig. 👑');
+  }
+  letzterTick = jetzt();
+  render();
+  speichern();
+})();
+</script>
+</body>
+</html>
